@@ -1,0 +1,61 @@
+{
+  "name": "native-anything",
+  "version": "0.1.0",
+  "description": "Port a React Native / Expo app to SwiftUI one screen at a time, each screen checked against the original on the iOS simulator.",
+  "type": "module",
+  "bin": {
+    "nativeany": "dist/src/cli.js"
+  },
+  "files": [
+    "dist/src",
+    "skills",
+    "AGENTS.md",
+    "llms.txt",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "biome check src test",
+    "test": "npm run build && node --test dist/test/",
+    "prepublishOnly": "npm run lint && npm test"
+  },
+  "keywords": [
+    "react-native",
+    "expo",
+    "swiftui",
+    "ios",
+    "migration",
+    "port",
+    "rewrite",
+    "simulator",
+    "visual-regression",
+    "pixel-diff",
+    "agent-skill",
+    "claude-code",
+    "codex"
+  ],
+  "author": "Faris Basha",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/farisbasha/native-anything.git"
+  },
+  "homepage": "https://github.com/farisbasha/native-anything#readme",
+  "bugs": "https://github.com/farisbasha/native-anything/issues",
+  "dependencies": {
+    "pixelmatch": "^8.0.0",
+    "pngjs": "^7.0.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
+    "@types/node": "^22.0.0",
+    "@types/pngjs": "^6.0.5",
+    "typescript": "^6.0.3"
+  }
+}

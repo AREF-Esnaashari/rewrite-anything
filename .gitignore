@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.nativeany/
+*.log
+.DS_Store
+examples/*/build/

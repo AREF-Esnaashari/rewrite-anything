@@ -1,0 +1,151 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+import type { Rect } from './parity/pixel.js';
+import { DEFAULT_THRESHOLDS, type Thresholds } from './parity/verdict.js';
+
+export interface ScreenConfig {
+  /** Short id used for folders and the board (e.g. `today`, `habit`). */
+  name: string;
+  /** Route of the original app, opened as `<scheme>://<route>` (e.g. `/habit/h1`). */
+  route: string;
+  /** Route passed to the native app (defaults to `route`). */
+  nativeRoute?: string;
+  /** Regions to ignore on this screen, in pt. */
+  masks?: Rect[];
+  /** Element labels to skip in the frame check (exact or `/regex/`). */
+  ignoreLabels?: string[];
+  /** Free text shown on the board (fixture used, what is covered). */
+  note?: string;
+}
+
+export interface OriginalApp {
+  bundleId: string;
+  /** Built simulator `.app` (Release). Relative to the config file. */
+  app?: string;
+  /** URL scheme used for deep links (from app.json `scheme`). */
+  scheme: string;
+  /** RN project root (for `nativeany capture --build`). */
+  project?: string;
+  workspace?: string;
+  xcodeScheme?: string;
+  derivedData?: string;
+}
+
+export interface NativeApp {
+  bundleId: string;
+  /** Built simulator `.app`. Relative to the config file. */
+  app: string;
+  /** Shell command that builds `app` (run from the config folder). */
+  build?: string;
+  /**
+   * How the native app is sent to a screen: `launch-arg` launches it with
+   * `-NativeAnyRoute <route>` (no system prompt), `deeplink` opens `<scheme>://<route>`.
+   */
+  routeMode?: 'launch-arg' | 'deeplink';
+  scheme?: string;
+}
+
+export interface NativeAnyConfig {
+  /** Simulator name or UDID. */
+  device: string;
+  appearance: 'light' | 'dark';
+  original: OriginalApp;
+  native: NativeApp;
+  /** Shell command that writes the same fixture data into both apps (see docs). */
+  seed?: string;
+  screens: ScreenConfig[];
+  thresholds: Thresholds;
+  /** Pixels per point of the device (3 for iPhone 16). */
+  scale: number;
+  statusBarPt: number;
+  homeIndicatorPt: number;
+  /** Surface colours excluded from the ink score; `auto` = colours covering >= 10 % of the screen. */
+  flats: string[] | 'auto';
+  /** Output folder for references, runs and the report. */
+  outDir: string;
+  /** Folder the config was loaded from; relative paths resolve against it. */
+  root: string;
+  /** Seconds to wait for a stable frame. */
+  settleTimeout: number;
+}
+
+export const CONFIG_FILE = 'nativeany.config.json';
+
+/** Replaces `${VAR}` with environment variables (empty if unset). */
+export function expandEnv(value: string, env: NodeJS.ProcessEnv = process.env): string {
+  return value.replace(/\$\{([A-Z0-9_]+)\}/gi, (_, k: string) => env[k] ?? '');
+}
+
+function expandAll<T>(v: T): T {
+  if (typeof v === 'string') return expandEnv(v) as T;
+  if (Array.isArray(v)) return v.map(expandAll) as T;
+  if (v && typeof v === 'object') {
+    return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, expandAll(x)])) as T;
+  }
+  return v;
+}
+
+export function findConfig(start = process.cwd()): string | null {
+  let dir = path.resolve(start);
+  for (;;) {
+    const f = path.join(dir, CONFIG_FILE);
+    if (fs.existsSync(f)) return f;
+    const up = path.dirname(dir);
+    if (up === dir) return null;
+    dir = up;
+  }
+}
+
+export function parseConfig(raw: unknown, root: string): NativeAnyConfig {
+  const c = expandAll(raw) as Partial<NativeAnyConfig> & Record<string, unknown>;
+  const errors: string[] = [];
+  if (!c.original?.bundleId) errors.push('original.bundleId is required');
+  if (!c.original?.scheme) errors.push('original.scheme is required (the deep-link scheme)');
+  if (!c.native?.bundleId) errors.push('native.bundleId is required');
+  if (!c.native?.app) errors.push('native.app is required (path to the built .app)');
+  if (!Array.isArray(c.screens) || c.screens.length === 0)
+    errors.push('screens must list at least one screen');
+  const names = new Set<string>();
+  for (const s of c.screens ?? []) {
+    if (!s.name || !/^[a-z0-9][a-z0-9-_]*$/i.test(s.name))
+      errors.push(`screen name "${s.name}" must be a simple id`);
+    if (names.has(s.name)) errors.push(`duplicate screen "${s.name}"`);
+    names.add(s.name);
+    if (typeof s.route !== 'string') errors.push(`screen "${s.name}" needs a route`);
+  }
+  if (errors.length) throw new Error(`invalid ${CONFIG_FILE}:\n  - ${errors.join('\n  - ')}`);
+  return {
+    device: c.device ?? 'iPhone 16',
+    appearance: c.appearance ?? 'light',
+    original: c.original!,
+    native: { routeMode: 'launch-arg', ...c.native! },
+    seed: c.seed,
+    screens: c.screens!,
+    thresholds: { ...DEFAULT_THRESHOLDS, ...(c.thresholds ?? {}) },
+    scale: c.scale ?? 3,
+    statusBarPt: c.statusBarPt ?? 62,
+    homeIndicatorPt: c.homeIndicatorPt ?? 34,
+    flats: c.flats ?? 'auto',
+    outDir: path.resolve(root, (c.outDir as string | undefined) ?? '.nativeany'),
+    root,
+    settleTimeout: c.settleTimeout ?? 25,
+  };
+}
+
+export function loadConfig(file?: string): NativeAnyConfig {
+  const f = file ? path.resolve(file) : findConfig();
+  if (!f) throw new Error(`no ${CONFIG_FILE} found (run \`nativeany init\` or pass --config)`);
+  const raw = JSON.parse(fs.readFileSync(f, 'utf8'));
+  return parseConfig(raw, path.dirname(f));
+}
+
+export function resolvePath(cfg: NativeAnyConfig, p: string): string {
+  return path.resolve(cfg.root, p);
+}
+
+export function screenByName(cfg: NativeAnyConfig, name: string): ScreenConfig {
+  const s = cfg.screens.find((x) => x.name === name || x.route === name);
+  if (!s) throw new Error(`unknown screen "${name}" (known: ${cfg.screens.map((x) => x.name).join(', ')})`);
+  return s;
+}

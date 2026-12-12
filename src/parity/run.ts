@@ -1,0 +1,347 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+import type { NativeAnyConfig, ScreenConfig } from '../config.js';
+import { resolvePath } from '../config.js';
+import { buildNative, buildOriginal } from '../sim/build.js';
+import { captureScreen, nativeAppPath } from '../sim/capture.js';
+import { hierarchy } from '../sim/maestro.js';
+import {
+  appDataContainer,
+  boot,
+  type Device,
+  install,
+  isInstalled,
+  prepareDevice,
+  resolveDevice,
+  terminate,
+} from '../sim/simctl.js';
+import { sh } from '../util/exec.js';
+import { c, info, step, warn } from '../util/log.js';
+import { readPng, writePng } from '../util/png.js';
+import { compareFrames, type Element, extractElements, type FrameResult, formatFrames } from './frames.js';
+import { bestOffset, comparePngs, type PixelResult } from './pixel.js';
+import { judge, type Status } from './verdict.js';
+
+export interface ReferenceMeta {
+  screen: string;
+  route: string;
+  capturedAt: string;
+  /** Local date (YYYY-MM-DD): references with dates on screen go stale at midnight. */
+  day: string;
+  hasHierarchy: boolean;
+}
+
+export interface Offset {
+  cluster: { x: number; y: number; w: number; h: number; pixels: number };
+  dx: number;
+  dy: number;
+  improvement: number;
+}
+
+export interface RunRecord {
+  screen: string;
+  route: string;
+  iteration: number;
+  at: string;
+  status: Status;
+  reasons: string[];
+  pixel: PixelResult;
+  frames: Omit<FrameResult, 'rows' | 'extra'> | null;
+  offsets: Offset[];
+  timings: Record<string, number>;
+  referenceDay: string;
+  note?: string;
+}
+
+export interface Session {
+  cfg: NativeAnyConfig;
+  device: Device;
+  seeded: boolean;
+}
+
+export const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+const refDir = (cfg: NativeAnyConfig, s: ScreenConfig) => path.join(cfg.outDir, 'ref', s.name);
+const runsDir = (cfg: NativeAnyConfig, s: ScreenConfig) => path.join(cfg.outDir, 'runs', s.name);
+
+export async function openSession(cfg: NativeAnyConfig): Promise<Session> {
+  const device = await resolveDevice(cfg.device);
+  await boot(device);
+  await prepareDevice(device.udid, cfg.appearance);
+  return { cfg, device, seeded: false };
+}
+
+/** Installs the original app if a path is configured and it is missing (or `force`). */
+export async function ensureOriginal(s: Session, force = false): Promise<void> {
+  const { cfg, device } = s;
+  if (!force && (await isInstalled(device.udid, cfg.original.bundleId))) return;
+  if (!cfg.original.app) {
+    throw new Error(
+      `${cfg.original.bundleId} is not installed; set original.app or run \`nativeany capture --build\``,
+    );
+  }
+  step('installing original app');
+  await install(device.udid, resolvePath(cfg, cfg.original.app));
+}
+
+export async function buildAndInstallNative(s: Session, build = true): Promise<number> {
+  const t = Date.now();
+  if (build) {
+    const b = await buildNative(s.cfg);
+    if (!b.ok) throw new Error(`native build failed:\n${b.log}`);
+  }
+  await terminate(s.device.udid, s.cfg.native.bundleId);
+  await install(s.device.udid, nativeAppPath(s.cfg));
+  return Date.now() - t;
+}
+
+export async function buildOriginalApp(s: Session): Promise<void> {
+  const r = await buildOriginal(s.cfg);
+  if (!r.ok) throw new Error(`original build failed after ${r.attempts} attempt(s):\n${r.log.slice(-3000)}`);
+  info(`original built in ${r.seconds}s (${r.attempts} attempt(s)): ${r.app}`);
+  s.cfg.original.app = r.app;
+  await ensureOriginal(s, true);
+}
+
+/**
+ * Runs the configured seed command once per session, so both apps show the same data.
+ * Env: NATIVEANY_UDID, NATIVEANY_ORIGINAL_DATA / NATIVEANY_NATIVE_DATA (app data containers).
+ */
+export async function seed(s: Session): Promise<void> {
+  if (!s.cfg.seed || s.seeded) return;
+  const { cfg, device } = s;
+  await terminate(device.udid, cfg.original.bundleId);
+  await terminate(device.udid, cfg.native.bundleId);
+  const env = {
+    ...process.env,
+    NATIVEANY_UDID: device.udid,
+    NATIVEANY_ORIGINAL_DATA: (await appDataContainer(device.udid, cfg.original.bundleId)) ?? '',
+    NATIVEANY_NATIVE_DATA: (await appDataContainer(device.udid, cfg.native.bundleId)) ?? '',
+  };
+  step(`seed: ${cfg.seed}`);
+  const r = await sh(cfg.seed ?? '', { cwd: cfg.root, env, timeoutMs: 300_000 });
+  if (r.code !== 0) throw new Error(`seed failed (${r.code}): ${(r.stderr || r.stdout).trim().slice(-2000)}`);
+  s.seeded = true;
+}
+
+function readMeta(cfg: NativeAnyConfig, screen: ScreenConfig): ReferenceMeta | null {
+  const f = path.join(refDir(cfg, screen), 'meta.json');
+  return fs.existsSync(f) ? (JSON.parse(fs.readFileSync(f, 'utf8')) as ReferenceMeta) : null;
+}
+
+/** Captures (or reuses) the original screen: screenshot + element hierarchy, cached per day. */
+export async function reference(
+  s: Session,
+  screen: ScreenConfig,
+  opts: { refresh?: boolean; hierarchy?: boolean } = {},
+): Promise<{ png: string; elements: Element[] | null; meta: ReferenceMeta; ms: number }> {
+  const { cfg, device } = s;
+  const dir = refDir(cfg, screen);
+  const png = path.join(dir, 'original.png');
+  const hierFile = path.join(dir, 'original-hierarchy.json');
+  const meta = readMeta(cfg, screen);
+  const wantHier = opts.hierarchy !== false;
+  const fresh =
+    !opts.refresh &&
+    meta &&
+    meta.day === today() &&
+    meta.route === screen.route &&
+    fs.existsSync(png) &&
+    (!wantHier || meta.hasHierarchy);
+  const t = Date.now();
+  if (!fresh) {
+    await ensureOriginal(s);
+    await seed(s);
+    step(`capturing original ${screen.route}`);
+    const shot = await captureScreen(cfg, device, 'original', screen, png);
+    if (!shot.stable) warn('original frame was not stable; the reference may contain an animation frame');
+    let hasHierarchy = false;
+    if (wantHier) {
+      step('reading original element hierarchy (maestro, ~30 s)');
+      fs.writeFileSync(hierFile, JSON.stringify(await hierarchy(device.udid)));
+      hasHierarchy = true;
+    }
+    const m: ReferenceMeta = {
+      screen: screen.name,
+      route: screen.route,
+      capturedAt: new Date().toISOString(),
+      day: today(),
+      hasHierarchy,
+    };
+    fs.writeFileSync(path.join(dir, 'meta.json'), JSON.stringify(m, null, 2));
+  }
+  const m = readMeta(cfg, screen)!;
+  const elements = m.hasHierarchy && fs.existsSync(hierFile) ? filterElements(cfg, screen, hierFile) : null;
+  return { png, elements, meta: m, ms: Date.now() - t };
+}
+
+function filterElements(cfg: NativeAnyConfig, screen: ScreenConfig, file: string): Element[] {
+  const json = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const heightPt = (readPng(path.join(path.dirname(file), 'original.png')).height || 2556) / cfg.scale;
+  return extractElements(json, {
+    topPt: cfg.statusBarPt,
+    bottomPt: heightPt - cfg.homeIndicatorPt,
+    ignore: screen.ignoreLabels,
+  });
+}
+
+function nextIteration(cfg: NativeAnyConfig, screen: ScreenConfig): number {
+  const dir = runsDir(cfg, screen);
+  if (!fs.existsSync(dir)) return 1;
+  const nums = fs
+    .readdirSync(dir)
+    .map((d) => Number.parseInt(d, 10))
+    .filter((n) => Number.isFinite(n));
+  return nums.length ? Math.max(...nums) + 1 : 1;
+}
+
+export interface ParityOptions {
+  build?: boolean;
+  /** `auto`: read frames only when pixels pass. */
+  frames?: 'auto' | 'always' | 'never';
+  refresh?: boolean;
+}
+
+/** One parity iteration for one screen. Every run is kept under runs/<screen>/<n>/ for the board. */
+export async function parity(s: Session, screen: ScreenConfig, opts: ParityOptions = {}): Promise<RunRecord> {
+  const { cfg, device } = s;
+  const timings: Record<string, number> = {};
+  let t = Date.now();
+  const ref = await reference(s, screen, { refresh: opts.refresh, hierarchy: opts.frames !== 'never' });
+  timings.reference = ref.ms;
+
+  t = Date.now();
+  timings.build = await buildAndInstallNative(s, opts.build !== false);
+  await seed(s);
+
+  const iteration = nextIteration(cfg, screen);
+  const dir = path.join(runsDir(cfg, screen), String(iteration).padStart(4, '0'));
+  fs.mkdirSync(dir, { recursive: true });
+  t = Date.now();
+  await captureScreen(cfg, device, 'native', screen, path.join(dir, 'native.png'));
+  timings.capture = Date.now() - t;
+
+  t = Date.now();
+  const a = readPng(ref.png);
+  const b = readPng(path.join(dir, 'native.png'));
+  const { result: pixel, diff } = comparePngs(a, b, {
+    scale: cfg.scale,
+    topMaskPt: cfg.statusBarPt,
+    bottomMaskPt: cfg.homeIndicatorPt,
+    masks: screen.masks,
+    flats: cfg.flats,
+  });
+  writePng(path.join(dir, 'diff.png'), diff);
+  fs.copyFileSync(ref.png, path.join(dir, 'original.png'));
+  const offsets: Offset[] = pixel.clusters.slice(0, 5).map((cl) => {
+    const pad = 12;
+    const o = bestOffset(a, b, { x: cl.x - pad, y: cl.y - pad, w: cl.w + pad * 2, h: cl.h + pad * 2 });
+    return { cluster: cl, ...o };
+  });
+  timings.pixel = Date.now() - t;
+
+  let frames: FrameResult | null = null;
+  const pixelPass =
+    pixel.inkMatch >= cfg.thresholds.inkMatch && pixel.largestClusterPx <= cfg.thresholds.maxClusterPx;
+  const wantFrames = opts.frames === 'always' || ((opts.frames ?? 'auto') === 'auto' && pixelPass);
+  if (wantFrames && ref.elements) {
+    t = Date.now();
+    step('reading native element hierarchy (maestro, ~30 s)');
+    const hierFile = path.join(dir, 'native-hierarchy.json');
+    fs.writeFileSync(hierFile, JSON.stringify(await hierarchy(device.udid)));
+    const nativeEls = extractElements(JSON.parse(fs.readFileSync(hierFile, 'utf8')), {
+      topPt: cfg.statusBarPt,
+      bottomPt: a.height / cfg.scale - cfg.homeIndicatorPt,
+      ignore: screen.ignoreLabels,
+    });
+    frames = compareFrames(ref.elements, nativeEls, cfg.thresholds.framePt);
+    fs.writeFileSync(path.join(dir, 'frames.txt'), `${formatFrames(frames)}\n`);
+    timings.frames = Date.now() - t;
+  }
+
+  const verdict = judge(pixel, frames, cfg.thresholds);
+  const record: RunRecord = {
+    screen: screen.name,
+    route: screen.route,
+    iteration,
+    at: new Date().toISOString(),
+    status: verdict.status,
+    reasons: verdict.reasons,
+    pixel,
+    frames: frames
+      ? {
+          rnElements: frames.rnElements,
+          nativeElements: frames.nativeElements,
+          matched: frames.matched,
+          missing: frames.missing,
+          withinPt: frames.withinPt,
+          textBox: frames.textBox,
+          worstDeltaPt: frames.worstDeltaPt,
+        }
+      : null,
+    offsets,
+    timings,
+    referenceDay: ref.meta.day,
+    note: screen.note,
+  };
+  fs.writeFileSync(path.join(dir, 'result.json'), JSON.stringify(record, null, 2));
+  printRecord(record, cfg, frames);
+  return record;
+}
+
+const statusColor = (st: Status) =>
+  st === 'pass'
+    ? c.green(st.toUpperCase())
+    : st === 'fail'
+      ? c.red(st.toUpperCase())
+      : c.yellow(st.toUpperCase());
+
+export function printRecord(r: RunRecord, cfg: NativeAnyConfig, frames: FrameResult | null): void {
+  const p = r.pixel;
+  info(
+    `${statusColor(r.status)} ${c.bold(r.screen)} #${r.iteration}  ink ${p.inkMatch}%  content ${p.contentMatch}%  ` +
+      `raw ${p.rawMatch}%  largest cluster ${p.largestClusterPx} px²`,
+  );
+  for (const reason of r.reasons) info(`  - ${reason}`);
+  const s = cfg.scale;
+  for (const o of r.offsets) {
+    const cl = o.cluster;
+    const where = `[${Math.round(cl.x / s)},${Math.round(cl.y / s)} ${Math.round(cl.w / s)}x${Math.round(cl.h / s)}] pt`;
+    const shift =
+      o.dx === 0 && o.dy === 0
+        ? 'no shift helps (content differs: glyph, colour, size or missing element)'
+        : `native is off by dx=${(o.dx / s).toFixed(2)} dy=${(o.dy / s).toFixed(2)} pt (aligning fixes ${Math.round(o.improvement * 100)}%)`;
+    info(c.dim(`  cluster ${cl.pixels} px² at ${where}: ${shift}`));
+  }
+  if (frames) info(c.dim(formatFrames(frames)));
+  info(c.dim(`  timings ms ${JSON.stringify(r.timings)}`));
+}
+
+/** Latest run per screen plus first run (for the red-to-green board). */
+export function loadRuns(cfg: NativeAnyConfig): Map<string, RunRecord[]> {
+  const out = new Map<string, RunRecord[]>();
+  for (const screen of cfg.screens) {
+    const dir = runsDir(cfg, screen);
+    if (!fs.existsSync(dir)) {
+      out.set(screen.name, []);
+      continue;
+    }
+    const runs = fs
+      .readdirSync(dir)
+      .filter((d) => fs.existsSync(path.join(dir, d, 'result.json')))
+      .sort()
+      .map((d) => JSON.parse(fs.readFileSync(path.join(dir, d, 'result.json'), 'utf8')) as RunRecord);
+    out.set(screen.name, runs);
+  }
+  return out;
+}
+
+export function runDir(cfg: NativeAnyConfig, screen: string, iteration: number): string {
+  return path.join(cfg.outDir, 'runs', screen, String(iteration).padStart(4, '0'));
+}
+
+export { buildOriginal };
