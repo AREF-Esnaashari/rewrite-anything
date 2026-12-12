@@ -1,11 +1,13 @@
 {
+  "title": "Streakly: React Native to SwiftUI",
   "device": "${NATIVEANY_DEVICE}",
   "appearance": "light",
   "original": {
     "bundleId": "dev.nativeanything.gate.streakly",
     "scheme": "habitsapp",
     "project": "${STREAKLY_DIR}",
-    "app": "${STREAKLY_APP}"
+    "app": "${STREAKLY_APP}",
+    "derivedData": "${STREAKLY_DERIVED_DATA}"
   },
   "native": {
     "bundleId": "dev.nativeanything.streakly.native",

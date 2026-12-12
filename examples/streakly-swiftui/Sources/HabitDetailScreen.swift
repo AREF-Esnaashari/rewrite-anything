@@ -115,7 +115,7 @@ struct WeeklyBars: View {
                         ZStack(alignment: .bottom) {
                             Capsule().fill(withAlpha(color, Alpha.soft))
                             if pct > 0 {
-                                Capsule().fill(Color(hexString: color)).frame(height: max(barHeight * pct, 14))
+                                Capsule().fill(Color(hexString: color)).frame(height: rnRound(max(barHeight * pct, 14)))
                             }
                         }
                         .frame(width: 18, height: barHeight)
