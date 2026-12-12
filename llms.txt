@@ -1,0 +1,27 @@
+# native-anything
+
+> Agent skill + CLI (`nativeany`) that ports a React Native / Expo app to SwiftUI one screen at a time. Each screen is checked against the original on the iOS simulator: pixel "ink" match, solid diff clusters, and element frames from the accessibility tree. Requires macOS, Xcode, an iOS simulator and Maestro.
+
+## Docs
+
+- [README](README.md): what it does, install, quick start, honest limits
+- [Skill](skills/native-anything/SKILL.md): the step-by-step method for agents (inventory, scaffold, port one screen, parity loop, next)
+- [Layout rules](skills/native-anything/references/layout-rules.md): React Native to SwiftUI layout and typography rules with evidence
+- [Thresholds](skills/native-anything/references/thresholds.md): what pass, close and fail mean
+- [Parity loop](skills/native-anything/references/parity-loop.md): commands, outputs, timings, common failures
+- [Fixtures](skills/native-anything/references/fixtures.md): same data in both apps
+- [Navigation and state](skills/native-anything/references/navigation-and-state.md)
+- [Gate notes](docs/GATE-NOTES.md): why the thresholds are what they are
+
+## Example
+
+- [Streakly SwiftUI port](examples/streakly-swiftui/README.md): five screens ported, parity board and GIF
+- [Mapping file](examples/streakly-swiftui/MAPPING.md)
+
+## Commands
+
+- `nativeany doctor`: check Xcode, simulator, Maestro, ffmpeg
+- `nativeany inventory <app> [--init]`: routes, deep links, native modules with SwiftUI equivalents, port order
+- `nativeany capture [--build]`: capture the original screens
+- `nativeany parity <screen|--all> [--frames]`: build, capture and diff the native screen
+- `nativeany report`: HTML parity board and red-to-green GIF
