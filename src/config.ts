@@ -47,6 +47,8 @@ export interface NativeApp {
 }
 
 export interface NativeAnyConfig {
+  /** Board title, e.g. "Streakly: React Native to SwiftUI". */
+  title: string;
   /** Simulator name or UDID. */
   device: string;
   appearance: 'light' | 'dark';
@@ -116,6 +118,7 @@ export function parseConfig(raw: unknown, root: string): NativeAnyConfig {
   }
   if (errors.length) throw new Error(`invalid ${CONFIG_FILE}:\n  - ${errors.join('\n  - ')}`);
   return {
+    title: (c.title as string | undefined) || path.basename(root),
     device: c.device || 'iPhone 16',
     appearance: c.appearance ?? 'light',
     original: c.original!,
