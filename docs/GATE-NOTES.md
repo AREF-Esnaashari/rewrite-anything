@@ -17,7 +17,7 @@ Reanimated 4, MIT).
 | Problem | Handling in `nativeany` |
 |---|---|
 | Expo's module scanner has a hard-coded 5 s timeout; a cold build on a slow disk fails at the end | the original build is retried once when that message appears (the retry is incremental, about 100 s) |
-| iOS asks "Open in …?" for a custom scheme the first time | accepted once through a Maestro flow; iOS remembers it per scheme and simulator |
+| iOS asks "Open in …?" for a custom scheme the first time | the answer is written into the simulator's `com.apple.launchservices.schemeapproval.plist` before boot (verified: no prompt); if the device is already booted, it is accepted once through a Maestro flow (also verified). iOS remembers it per scheme and simulator |
 | The cold-launch frame is black and the splash is one colour, both "stable" | captures need 3 identical frames that are not near-uniform and not 98.5 % one colour |
 | Launching app B from app A shows a "◀ A" breadcrumb | both apps are terminated before every capture, and the status bar is masked |
 | Maestro screenshots are 1 px narrower than simctl's | all parity captures use simctl; Maestro only drives and reads the hierarchy |

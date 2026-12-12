@@ -88,7 +88,7 @@ export async function writeReport(cfg: NativeAnyConfig, opts: { gif: boolean }):
     );
     const f = last.frames;
     const frameText = f
-      ? `${f.withinPt + f.textBox}/${f.rnElements} elements within ${t.framePt} pt${f.missing ? `, ${f.missing} missing` : ''}`
+      ? `${f.withinPt + f.textBox}/${f.rnElements} elements pass (${f.withinPt} within ${t.framePt} pt, ${f.textBox} by the text-box rule)${f.missing ? `, ${f.missing} missing` : ''}`
       : 'element frames not checked';
     summary.push({
       screen: n,

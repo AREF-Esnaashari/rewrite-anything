@@ -12,8 +12,10 @@ import {
   type Device,
   install,
   isInstalled,
+  preapproveScheme,
   prepareDevice,
   resolveDevice,
+  schemeApproved,
   terminate,
 } from '../sim/simctl.js';
 import { sh } from '../util/exec.js';
@@ -70,6 +72,15 @@ const runsDir = (cfg: NativeAnyConfig, s: ScreenConfig) => path.join(cfg.outDir,
 
 export async function openSession(cfg: NativeAnyConfig): Promise<Session> {
   const device = await resolveDevice(cfg.device);
+  if (device.state !== 'Booted' && !process.env.NATIVEANY_NO_PREAPPROVE) {
+    // Write the "Open in …?" answer before boot, so deep links never show the prompt.
+    const schemes: Array<[string, string]> = [[cfg.original.scheme, cfg.original.bundleId]];
+    if (cfg.native.routeMode === 'deeplink' && cfg.native.scheme)
+      schemes.push([cfg.native.scheme, cfg.native.bundleId]);
+    for (const [scheme, bundleId] of schemes) {
+      if (!(await schemeApproved(device, scheme, bundleId))) await preapproveScheme(device, scheme, bundleId);
+    }
+  }
   await boot(device);
   await prepareDevice(device.udid, cfg.appearance);
   return { cfg, device, seeded: false };
@@ -125,7 +136,8 @@ export async function seed(s: Session): Promise<void> {
   step(`seed: ${cfg.seed}`);
   const r = await sh(cfg.seed ?? '', { cwd: cfg.root, env, timeoutMs: 300_000 });
   if (r.code !== 0) throw new Error(`seed failed (${r.code}): ${(r.stderr || r.stdout).trim().slice(-2000)}`);
-  s.seeded = true;
+  // Only done once both apps received the fixture (a missing app has no data container yet).
+  s.seeded = !!env.NATIVEANY_ORIGINAL_DATA && !!env.NATIVEANY_NATIVE_DATA;
 }
 
 function readMeta(cfg: NativeAnyConfig, screen: ScreenConfig): ReferenceMeta | null {
@@ -210,12 +222,11 @@ export interface ParityOptions {
 export async function parity(s: Session, screen: ScreenConfig, opts: ParityOptions = {}): Promise<RunRecord> {
   const { cfg, device } = s;
   const timings: Record<string, number> = {};
+  // Install the native app first, so the seed hook reaches both data containers.
+  timings.build = await buildAndInstallNative(s, opts.build !== false);
   let t = Date.now();
   const ref = await reference(s, screen, { refresh: opts.refresh, hierarchy: opts.frames !== 'never' });
   timings.reference = ref.ms;
-
-  t = Date.now();
-  timings.build = await buildAndInstallNative(s, opts.build !== false);
   await seed(s);
 
   const iteration = nextIteration(cfg, screen);

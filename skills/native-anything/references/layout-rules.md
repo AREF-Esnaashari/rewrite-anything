@@ -32,7 +32,7 @@ Re-check calibrated numbers (marked **calibrated**) on other versions with `nati
 | `lineHeight: N` | `RNText(..., lineHeight: N)` | RN sets min = max line height N and lifts the baseline by (N - font.lineHeight) / 2 when N is larger. `RNText` builds the same attributed string. |
 | Glyph buttons (`‹`, `⚙︎`, `+`, `✓`) with `lineHeight` | `RNText(..., lineHeight:)` + `.fixedSize()` | With `.frame(height:)` centring, the back chevron sat 2 pt low on every page. |
 | Emoji 22 pt centred in a 44 pt circle | `.rnEmojiOffset()` (x -1/3 pt) **calibrated** | RN draws it one pixel further left. Without it the icon grid scored 94.9% ink; with it 99.8%. Not needed for 23 pt or 42 pt bubble emoji (made those worse). |
-| Text measured size | rounded up to 1/3 pt (`rnCeil`) | RN ceils text boxes to the pixel grid. |
+| Text measured height | rounded up to 1/3 pt (`rnCeil`, built into `RNText`) | RN ceils text boxes to the pixel grid. Rounding the width too made no difference in the sample. |
 
 ## Controls
 

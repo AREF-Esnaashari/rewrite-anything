@@ -12,7 +12,8 @@ First release.
   `--init` writes a starter `nativeany.config.json`.
 - `nativeany capture`: Release simulator build of the original (`--build`, retries the Expo
   module-scan timeout once), deep link to every route, stable screenshots (rejects black and
-  splash frames), status bar fixed at 9:41, element hierarchy, cached per day.
+  splash frames), status bar fixed at 9:41, element hierarchy, cached per day. The deep-link
+  "Open in …?" prompt is pre-approved before boot, with a Maestro fallback.
 - `nativeany parity`: builds and installs the SwiftUI app, opens the same route with a launch
   argument, diffs it: ink match, content and raw scores, solid diff clusters with suggested
   offsets, element frames from `maestro hierarchy` when pixels pass. pass / candidate / close /

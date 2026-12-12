@@ -12,7 +12,8 @@ func rnCeil(_ v: CGFloat, scale: CGFloat = 3) -> CGFloat { (v * scale - 0.001).r
 /// Text that wraps and places lines exactly like React Native `<Text>` on iOS:
 /// no orphan-avoiding line breaks (`lineBreakStrategy = []`), RN's `lineHeight` model
 /// (min = max line height, baseline lifted by (lineHeight - font.lineHeight) / 2) and
-/// the size rounded up to the pixel grid.
+/// the height rounded up to the pixel grid. The width is the measured width: the parent
+/// (frame or stack) snaps the final position to the pixel grid.
 struct RNText: UIViewRepresentable {
     let text: String
     let font: UIFont
@@ -59,12 +60,6 @@ struct RNText: UIViewRepresentable {
 }
 
 extension View {
-    /// Single-line RN `lineHeight`: a fixed line box with the glyphs centred in it
-    /// (what RN's min/max line height + baseline offset amount to for one line).
-    func rnLineHeight(_ lineHeight: CGFloat) -> some View {
-        frame(height: lineHeight)
-    }
-
     /// RN draws a 22 pt emoji centred in a 44 pt circle 1/3 pt (one pixel) further left than
     /// UIKit / SwiftUI do. Calibrated on iOS 26.4 (icon grid); not needed for the 23 and 42 pt
     /// bubble emoji. Check with `nativeany parity` before reusing it at other sizes.

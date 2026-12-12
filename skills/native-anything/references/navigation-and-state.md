@@ -20,7 +20,8 @@ Keep the route paths identical to the original. `nativeany parity` opens the nat
 links keep working; set `native.routeMode: "deeplink"` in the config to test them.
 
 The original app is opened with `simctl openurl <scheme>://<route>`. iOS asks "Open in …?" the
-first time per scheme; `nativeany` accepts it once through Maestro and iOS remembers it.
+first time per scheme. `nativeany` writes the answer into the simulator's preferences before it
+boots the device, or, if it is already booted, accepts the prompt once through Maestro.
 
 ## State
 

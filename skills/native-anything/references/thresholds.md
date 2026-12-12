@@ -31,5 +31,14 @@ Raw % barely moves (99.3 -> 99.9) while ink moves 91.7 -> 98.9, so raw is never 
 98.5% sits between the rule-only and the calibrated port. The cluster definition was checked on
 the same images: v5 has no solid cluster, v1 has one of 848 px².
 
+`flats: "auto"` (colours covering at least 10% of the screen) is slightly more lenient than the
+gate's hand-picked flats (v4 97.6% instead of 97.3%, v5 99.0% instead of 98.9%) but gives the
+same verdicts. Prefer listing your surface tokens explicitly.
+
+Accent fills (buttons, toggles, bars) count as ink, as in the gate. In the Streakly sample a much
+stricter variant that also treats every colour covering 0.2% of the screen as flat (including
+solid text colours) lowers Settings and Today from 98.9% to 95.7%: the threshold is tied to the
+ink definition, so do not mix them.
+
 These numbers come from light-mode screens with system fonts. Image-heavy or dark screens may
 need their own flats; say so on the board.

@@ -63,5 +63,5 @@ Acceptance:
 
 These are on the roadmap and need design discussion first:
 
-- Kotlin / Jetpack Compose target (v1.1).
-- Web to Expo (v1.2).
+- Kotlin / Jetpack Compose target (0.2).
+- Web to Expo (after Compose).

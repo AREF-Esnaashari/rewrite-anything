@@ -32,22 +32,26 @@ The agent writes the SwiftUI. The CLI decides whether it matches. A screen is on
 React Native 0.88, Expo Router, Reanimated 4). All five screens were ported to SwiftUI with the
 skill: [`examples/streakly-swiftui`](examples/streakly-swiftui).
 
-| Screen | Route | First run ink | Final ink | Elements within 2 pt | Runs | Status |
+| Screen | Route | First run ink | Final ink | Elements: within 2 pt + text-box rule | Runs | Status |
 |---|---|---|---|---|---|---|
-| Settings | `/settings` | 89.25% | 98.94% | 14/14 | 5 | PASS |
-| New habit | `/new` | 94.79% | 99.83% | 39/39 | 9 | PASS |
-| Edit habit | `/edit/h1` | 94.71% | 99.82% | 41/41 | 6 | PASS |
-| Today (3 seeded habits) | `/` | 96.43% | 98.93% | 9/9 | 7 | PASS |
-| Habit detail (charts, calendar; first viewport) | `/habit/h1` | 99.56% | 99.67% | 41/41 | 4 | PASS |
+| Settings | `/settings` | 89.25% | 98.94% | 9 + 5 of 14 | 5 | PASS |
+| New habit | `/new` | 94.79% | 99.83% | 34 + 5 of 39 | 9 | PASS |
+| Edit habit | `/edit/h1` | 94.71% | 99.82% | 36 + 5 of 41 | 6 | PASS |
+| Today (3 seeded habits) | `/` | 96.43% | 98.93% | 7 + 2 of 9 | 7 | PASS |
+| Habit detail (stats, weekly chart, top of calendar) | `/habit/h1` | 99.56% | 99.67% | 33 + 8 of 41 | 5 | PASS |
 
-Runs include re-checks (the last run of every screen is a fresh recapture of both apps in one
-session). The habit detail screen passed on its first run: it was ported after the shared header and
+Runs include re-checks (the last run of every screen is a fresh recapture of both apps). Text-box
+rule: RN reports a stretched text box, SwiftUI the glyph box; same origin (or centre / trailing
+edge) and height passes. The habit detail screen passed on its first run: it was ported after the shared header and
 theme had been fixed on Settings, and its charts are plain shapes.
 
 Honest limits of this example: light mode only, first viewport only (the habit screen continues
 below the fold), still frames only (no animations or gestures compared), reminders and the time
 wheels not ported. Two offsets are calibrated rather than derived (listed in
-[MAPPING.md](examples/streakly-swiftui/MAPPING.md)).
+[MAPPING.md](examples/streakly-swiftui/MAPPING.md)). The ink score counts accent fills (buttons,
+toggles, chart bars) as ink, like the gate did. With a much stricter definition that also
+excludes every colour covering 0.2% of the screen (accents and solid text colours), Settings
+and Today drop to 95.7% and Habit detail to 97.2%; New and Edit stay at 99.6%.
 
 ## How it works
 
