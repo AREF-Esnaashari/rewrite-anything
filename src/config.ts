@@ -116,7 +116,7 @@ export function parseConfig(raw: unknown, root: string): NativeAnyConfig {
   }
   if (errors.length) throw new Error(`invalid ${CONFIG_FILE}:\n  - ${errors.join('\n  - ')}`);
   return {
-    device: c.device ?? 'iPhone 16',
+    device: c.device || 'iPhone 16',
     appearance: c.appearance ?? 'light',
     original: c.original!,
     native: { routeMode: 'launch-arg', ...c.native! },
@@ -127,7 +127,10 @@ export function parseConfig(raw: unknown, root: string): NativeAnyConfig {
     statusBarPt: c.statusBarPt ?? 62,
     homeIndicatorPt: c.homeIndicatorPt ?? 34,
     flats: c.flats ?? 'auto',
-    outDir: path.resolve(root, (c.outDir as string | undefined) ?? '.nativeany'),
+    outDir: path.resolve(
+      root,
+      process.env.NATIVEANY_OUT_DIR || (c.outDir as string | undefined) || '.nativeany',
+    ),
     root,
     settleTimeout: c.settleTimeout ?? 25,
   };

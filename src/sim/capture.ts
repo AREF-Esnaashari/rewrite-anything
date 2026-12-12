@@ -8,7 +8,7 @@ import type { NativeAnyConfig, ScreenConfig } from '../config.js';
 import { resolvePath } from '../config.js';
 import { sleep } from '../util/exec.js';
 import { step, warn } from '../util/log.js';
-import { lumaStdDev } from '../util/png.js';
+import { dominantShare, lumaStdDev } from '../util/png.js';
 import { approvalFlow, runFlow } from './maestro.js';
 import { type Device, launch, openUrl, schemeApproved, screenshot, terminate } from './simctl.js';
 
@@ -20,22 +20,31 @@ export interface StableShot {
 }
 
 /**
- * Screenshots until two consecutive captures are identical and not blank (a cold launch is
- * black, the splash is one colour: both pass a naive "identical twice" check).
+ * Screenshots until `needed` consecutive captures are identical and not blank. A cold launch is
+ * black and a splash screen is one colour with a logo: both are stable, so frames where one
+ * colour covers more than 98.5 % of the screen (or that are near-uniform) never count.
  */
-export async function stableShot(udid: string, out: string, timeoutS = 25, gapMs = 700): Promise<StableShot> {
+export async function stableShot(
+  udid: string,
+  out: string,
+  timeoutS = 25,
+  gapMs = 600,
+  needed = 3,
+): Promise<StableShot> {
   const start = Date.now();
   const tmp = `${out}.tmp.png`;
   let prev = '';
+  let same = 0;
   let n = 0;
+  await sleep(800);
   while (Date.now() - start < timeoutS * 1000) {
     await screenshot(udid, tmp);
     n++;
-    const buf = fs.readFileSync(tmp);
-    const img = PNG.sync.read(buf);
-    const blank = lumaStdDev(img) < 0.01;
+    const img = PNG.sync.read(fs.readFileSync(tmp));
+    const blank = lumaStdDev(img) < 0.01 || dominantShare(img) > 0.985;
     const hash = crypto.createHash('sha1').update(img.data).digest('hex');
-    if (!blank && hash === prev) {
+    same = !blank && hash === prev ? same + 1 : 0;
+    if (same >= needed - 1) {
       fs.renameSync(tmp, out);
       return { file: out, captures: n, stable: true, ms: Date.now() - start };
     }

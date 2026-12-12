@@ -154,3 +154,20 @@ export function lumaStdDev(img: PNG, topFraction = 0.08, bottomFraction = 0.8): 
   const mean = sum / n;
   return Math.sqrt(Math.max(0, sq / n - mean * mean));
 }
+
+/** Share (0-1) of sampled pixels equal to the most common colour: about 1 for a splash or blank frame. */
+export function dominantShare(img: PNG, topFraction = 0.08, bottomFraction = 0.92): number {
+  const y0 = Math.floor(img.height * topFraction);
+  const y1 = Math.floor(img.height * bottomFraction);
+  const counts = new Map<number, number>();
+  let n = 0;
+  for (let y = y0; y < y1; y += 3) {
+    for (let x = 0; x < img.width; x += 3) {
+      const i = (y * img.width + x) * 4;
+      const k = (img.data[i] << 16) | (img.data[i + 1] << 8) | img.data[i + 2];
+      counts.set(k, (counts.get(k) ?? 0) + 1);
+      n++;
+    }
+  }
+  return n === 0 ? 1 : Math.max(...counts.values()) / n;
+}
