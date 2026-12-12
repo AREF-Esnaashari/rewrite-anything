@@ -61,9 +61,9 @@ export async function buildOriginal(cfg: NativeAnyConfig, jobs = 4): Promise<Bui
     );
   }
   const workspace =
-    o.workspace ?? fs.readdirSync(iosDir).find((f) => f.endsWith('.xcworkspace')) ?? 'App.xcworkspace';
-  const scheme = o.xcodeScheme ?? workspace.replace(/\.xcworkspace$/, '');
-  const derived = resolvePath(cfg, o.derivedData ?? path.join(cfg.outDir, 'DerivedData-original'));
+    o.workspace || (fs.readdirSync(iosDir).find((f) => f.endsWith('.xcworkspace')) ?? 'App.xcworkspace');
+  const scheme = o.xcodeScheme || workspace.replace(/\.xcworkspace$/, '');
+  const derived = resolvePath(cfg, o.derivedData || path.join(cfg.outDir, 'DerivedData-original'));
   const args = [
     '-workspace',
     path.join(iosDir, workspace),
