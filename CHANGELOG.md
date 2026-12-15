@@ -97,6 +97,21 @@
   an XML fixture. Experimental; measured on one sample only (see docs/web-to-expo.md).
 - Pack `react-web-to-expo` (experimental): method, mappings with evidence, and an example port of an MIT web app
   with the capture and seeded-defect scripts; `docs/web-to-expo.md` states what is and is not proven.
+- **ParityBench v1 (API tasks)**: `rwa bench list|show|kit|run|commit|leaderboard`. Task cards (`bench/tasks/`, schema
+  `bench-task@0`): RealWorld Gin to Express and to FastAPI, source pinned, budget, submission contract (a Dockerfile on
+  port 3000). `rwa bench run` builds the reference and the submission in Docker and scores a visible suite (the public
+  Bruno collection plus probes, 301 requests) and a hidden suite generated from a seed at scoring time (6 scenarios,
+  about 305 requests, aggregate numbers only in the result). A request keeps its credit only if nothing differs; a
+  wrong status or a cascade costs all of it; other differences cost by severity. Seed commitments
+  (`rwa bench commit`), run manifest (agent, model, usage, budget status, trust level), `bench/site/leaderboard.json`,
+  a static page and a dependency-free `<parity-bench-table>` element. Committed entries: two scripted baselines (noop 2.4,
+  echo stub 3.3) and one run by the author (96.9, visible 100, hidden 94.8, public seed). No independent agent run
+  yet. Docs: `docs/parity-bench.md`. Found while building it: excluding cascaded findings made a 404-everything server
+  score 74, so cascades now cost the whole request.
+- **`rwa upgrade`** (alpha, API mode): the same service before and after a framework upgrade, reports carry
+  `direction.from/to.version`. Real example `examples/upgrade-express`: Express 4.21.2 to 5.1.0 bare bump 43 of 74 items
+  pass (20 high, 27 medium), migrated 74 of 74, noise 0 of 74. App-mode upgrades are not implemented
+  (the command says so). Docs: `docs/upgrade.md`.
 
 ## 0.2.0-alpha.2 (2026-12-16)
 
