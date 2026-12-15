@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0-alpha.2 (2026-12-16)
 
 - Pack manifest schema v0 (`src/core/schema/pack.v0.json`) and `rwa pack check [path|--all] [--strict]`:
   schema, required files, links, voice and heading lint, evidence per mapping, licence rules, and a
