@@ -7,6 +7,7 @@ import { assess } from './core/assess/assess.js';
 import { renderMarkdown as renderAssessMd, renderCard, renderSvg } from './core/assess/render.js';
 import { loadConfig, screenByName } from './core/config.js';
 import { newCommand, packCommand } from './core/packs/commands.js';
+import { writeBothBoard } from './core/report/both.js';
 import { writeReport } from './core/report/html.js';
 import { type BoardJson, boardToParityReport } from './core/report/parity-report.js';
 import { validateParityReport } from './core/schema/validate.js';
@@ -17,8 +18,10 @@ import { loadCorpus } from './modes/api/corpus/load.js';
 import { counts, SEVERITY_RANK } from './modes/api/findings.js';
 import { type FailOn, runApiParity } from './modes/api/parity.js';
 import { doctor, formatChecks } from './modes/app/doctor.js';
+import { doctorAndroid } from './modes/app/doctor-android.js';
 import { shutdown } from './modes/app/drivers/ios/simctl.js';
 import { applyNoiseFloor, noiseFloorForReport, readNoiseFloor } from './modes/app/noise.js';
+import { noiseFloorAndroid } from './modes/app/noise-android.js';
 import { noiseFloorCommand } from './modes/app/noise-cmd.js';
 import { renderMarkdown } from './modes/app/profiles/rn-expo/inventory/render.js';
 import { scanProject, starterConfig } from './modes/app/profiles/rn-expo/inventory/scan.js';
@@ -31,6 +34,15 @@ import {
   reference,
   seed,
 } from './modes/app/run.js';
+import {
+  buildOriginalAndroidApp,
+  ensureOriginalAndroid,
+  openAndroidSession,
+  parityAndroid,
+  referenceAndroid,
+  restoreAndroid,
+  seedAndroid,
+} from './modes/app/run-android.js';
 import { selftestCommand } from './modes/app/selftest/cmd.js';
 import { webCommand } from './modes/app/web-cli.js';
 
@@ -43,6 +55,7 @@ Usage
   rwa assess [dir] [--json|--md] [--svg <file>]
                                           zero-build portability card: framework, size, risks, effort, packs
   rwa doctor [--device <name|udid>]       check Xcode, simulator, Maestro, ffmpeg
+             [--platform android]               Android: adb and a connected device
   rwa inventory [dir] [--out <dir>]       routes, deep links, native modules, port order
                       [--init]                  also write a starter nativeany.config.json
   rwa capture [screen...] [--build]       capture the original app's screens (references)
@@ -64,6 +77,8 @@ Usage
                                           exit 1 when one has no (or a placeholder) justification
   rwa seed                                run the config's seed hook (same data in both apps)
   rwa report [--no-gif]                   HTML parity board + red-to-green GIF
+  rwa report both <ios-dir> <android-dir> [--out <dir>] [--device <name>]
+                                          both-natives board from an iOS and an Android board
   rwa report validate <file>              check a parity report (v0) against the schema
   rwa report convert <board.json>         turn a board.json into a v0 report [--out f] [--config f] [--env k=v]
   rwa pack check [path|--all] [--strict]  check a community pack: schema, files, links, style, status
@@ -74,7 +89,7 @@ Usage
   rwa new profile <framework> [--mode app|api]
                                           scaffold a framework profile (code) in src/modes/
   rwa web capture <url|dir> --flow <f>    screenshots + element trees of a web app at phone size (rwa web -h)
-  rwa shutdown                            shut the simulator down
+  rwa shutdown                            shut the simulator down (Android: restore night mode, font, demo mode)
 
 Options
   --config <file>   path to nativeany.config.json (default: search upwards)
@@ -93,6 +108,8 @@ async function main(argv: string[]): Promise<number> {
     options: {
       config: { type: 'string' },
       device: { type: 'string' },
+      platform: { type: 'string' },
+      title: { type: 'string' },
       out: { type: 'string' },
       env: { type: 'string', multiple: true },
       from: { type: 'string' },
@@ -157,14 +174,17 @@ async function main(argv: string[]): Promise<number> {
 
     case 'doctor': {
       let device = values.device;
-      if (!device) {
+      let platform = values.platform;
+      if (!device || !platform) {
         try {
-          device = loadConfig(values.config).device;
+          const cfg = loadConfig(values.config);
+          device = device ?? cfg.device;
+          platform = platform ?? cfg.platform;
         } catch {
           /* no config: generic checks */
         }
       }
-      const checks = await doctor(device);
+      const checks = platform === 'android' ? await doctorAndroid(device) : await doctor(device);
       if (values.json) console.log(JSON.stringify(checks, null, 2));
       else console.log(formatChecks(checks));
       return checks.some((k) => k.required && !k.ok) ? 1 : 0;
@@ -193,6 +213,22 @@ async function main(argv: string[]): Promise<number> {
 
     case 'capture': {
       const cfg = loadConfig(values.config);
+      if (cfg.platform === 'android') {
+        const s = await openAndroidSession(cfg);
+        if (values.build) await buildOriginalAndroidApp(s);
+        else await ensureOriginalAndroid(s);
+        const list = rest.length ? rest.map((n) => screenByName(cfg, n)) : cfg.screens;
+        for (const screen of list) {
+          const r = await referenceAndroid(s, screen, {
+            refresh: values.refresh,
+            hierarchy: !values['no-frames'],
+          });
+          info(
+            `${c.green('captured')} ${screen.name} ${screen.route} -> ${r.png} (${Math.round(r.ms / 1000)}s)`,
+          );
+        }
+        return 0;
+      }
       const s = await openSession(cfg);
       if (values.build) await buildOriginalApp(s);
       else await ensureOriginal(s);
@@ -237,6 +273,11 @@ async function main(argv: string[]): Promise<number> {
 
     case 'seed': {
       const cfg = loadConfig(values.config);
+      if (cfg.platform === 'android') {
+        await seedAndroid(await openAndroidSession(cfg));
+        info('seeded');
+        return 0;
+      }
       const s = await openSession(cfg);
       await seed(s);
       info('seeded');
@@ -250,7 +291,8 @@ async function main(argv: string[]): Promise<number> {
         const n = values.captures === undefined ? undefined : Number(values.captures);
         if (n !== undefined && (!Number.isInteger(n) || n < 2))
           throw new Error('--captures must be a whole number >= 2');
-        return noiseFloorCommand(cfg, values.all ? [] : rest, {
+        const run = cfg.platform === 'android' ? noiseFloorAndroid : noiseFloorCommand;
+        return run(cfg, values.all ? [] : rest, {
           captures: n,
           offline: values.offline,
           json: values.json,
@@ -259,6 +301,24 @@ async function main(argv: string[]): Promise<number> {
       for (const a of applyNoiseFloor(cfg)) info(c.dim(`noise floor: threshold ${a}`));
       const names = values.all ? cfg.screens.map((x) => x.name) : rest;
       if (names.length === 0) throw new Error('name a screen (or --all)');
+      if (cfg.platform === 'android') {
+        const as = await openAndroidSession(cfg);
+        const af = values.frames ? 'always' : values['no-frames'] ? 'never' : 'auto';
+        const recs: RunRecord[] = [];
+        let abuilt = false;
+        for (const n of names) {
+          recs.push(
+            await parityAndroid(as, screenByName(cfg, n), {
+              build: !values['no-build'] && !abuilt,
+              frames: af,
+              refresh: values.refresh,
+            }),
+          );
+          abuilt = true;
+        }
+        if (values.json) console.log(JSON.stringify(recs, null, 2));
+        return recs.every((r) => r.status === 'pass') ? 0 : 2;
+      }
       const s = await openSession(cfg);
       const frames = values.frames ? 'always' : values['no-frames'] ? 'never' : 'auto';
       const records: RunRecord[] = [];
@@ -288,6 +348,29 @@ async function main(argv: string[]): Promise<number> {
           errs.length ? c.red(`INVALID ${file} (${errs.length} problem(s))`) : `${c.green('valid')} ${file}`,
         );
         return errs.length ? 1 : 0;
+      }
+      if (rest[0] === 'both') {
+        const [, iosDir, androidDir] = rest;
+        if (!iosDir || !androidDir)
+          throw new Error('usage: rwa report both <ios-board-dir> <android-board-dir> [--out <dir>]');
+        const r = writeBothBoard(
+          values.title ?? 'One Expo app, two native ports',
+          {
+            dir: path.resolve(iosDir),
+            platform: 'iOS',
+            nativeName: 'SwiftUI',
+            device: 'iPhone 16 simulator',
+          },
+          {
+            dir: path.resolve(androidDir),
+            platform: 'Android',
+            nativeName: 'Jetpack Compose',
+            device: values.device ?? 'Android device',
+          },
+          path.resolve(values.out ?? 'both-natives'),
+        );
+        info(`${c.green('board')} ${r.html} (${r.screens} screens)`);
+        return 0;
       }
       if (rest[0] === 'convert') {
         const file = rest[1];
@@ -345,6 +428,10 @@ async function main(argv: string[]): Promise<number> {
 
     case 'shutdown': {
       const cfg = loadConfig(values.config);
+      if (cfg.platform === 'android') {
+        info((await restoreAndroid(cfg)) ? 'restored the device settings' : 'no saved device state');
+        return 0;
+      }
       const s = await import('./modes/app/drivers/ios/simctl.js').then((m) => m.resolveDevice(cfg.device));
       await shutdown(s.udid);
       info(`shut down ${s.name}`);
