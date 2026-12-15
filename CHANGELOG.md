@@ -1,27 +1,39 @@
 # Changelog
 
+## 0.2.0-alpha.1 (pre-release)
+
+Renamed from native-anything to **rewrite-anything** (commands `rewrite-anything`, `rwa`; `nativeany` still works).
+
+- Repo restructured: `src/core` (config, scoring, run records, report, schema), `src/modes/app`
+  (iOS driver, RN/Expo and SwiftUI profiles, comparators). Behaviour unchanged.
+- `rewrite-anything.config.json` is accepted next to the legacy `nativeany.config.json`.
+- Parity report schema v0 (`src/core/schema/parity-report.v0.json`), `rwa report validate <file>`,
+  `rwa report convert <board.json>`; the Streakly example ships a v0 report, validated in CI.
+- The agent skill is now the pack `packs/expo-to-swiftui` (pack.yaml, mappings, checklists, snippets).
+- npm: `native-anything` 0.1.1 forwards `nativeany` to this package.
+
 ## 0.1.0 (unreleased)
 
 First release.
 
-- `nativeany doctor`: checks macOS, Node, Xcode, iOS simulator runtime, Maestro, Java, ffmpeg,
+- `rwa doctor`: checks macOS, Node, Xcode, iOS simulator runtime, Maestro, Java, ffmpeg,
   XcodeGen and free disk.
-- `nativeany inventory`: scans an Expo Router or React Navigation app: routes (groups, dynamic
+- `rwa inventory`: scans an Expo Router or React Navigation app: routes (groups, dynamic
   and catch-all segments), deep-link schemes, native modules with SwiftUI / iOS equivalents
   (about 80 packages), per-screen difficulty and a suggested port order. JSON + Markdown.
   `--init` writes a starter `nativeany.config.json`.
-- `nativeany capture`: Release simulator build of the original (`--build`, retries the Expo
+- `rwa capture`: Release simulator build of the original (`--build`, retries the Expo
   module-scan timeout once), deep link to every route, stable screenshots (rejects black and
   splash frames), status bar fixed at 9:41, element hierarchy, cached per day. The deep-link
   "Open in …?" prompt is pre-approved before boot, with a Maestro fallback.
-- `nativeany parity`: builds and installs the SwiftUI app, opens the same route with a launch
+- `rwa parity`: builds and installs the SwiftUI app, opens the same route with a launch
   argument, diffs it: ink match, content and raw scores, solid diff clusters with suggested
   offsets, element frames from `maestro hierarchy` when pixels pass. pass / candidate / close /
   fail. Every run is kept.
-- `nativeany seed`: runs the config's seed hook (same fixture in both apps).
-- `nativeany report`: HTML parity board (original / native / diff per screen, history) and a
+- `rwa seed`: runs the config's seed hook (same fixture in both apps).
+- `rwa report`: HTML parity board (original / native / diff per screen, history) and a
   red-to-green `parity.gif`.
-- Agent skill `skills/native-anything`: method, layout rules with evidence, navigation and
+- Agent skill `packs/expo-to-swiftui`: method, layout rules with evidence, navigation and
   state mapping, fixtures, thresholds, mapping-file template, Swift snippets (`RNText`,
   `RNTextInput`, `RNSwitch`, `rnRound`, route hook, swiftc build script).
 - Example: Streakly (Expo SDK 58) ported to SwiftUI, five screens.

@@ -22,6 +22,10 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      - name: Validate the committed Streakly parity report (schema v0)
+        run: node dist/src/cli.js report validate examples/streakly-swiftui/parity/parity-report.v0.json
+      - name: Legacy command still runs
+        run: node dist/src/cli.js --version && node dist/src/cli.js inventory test/fixtures/expo-router-app --out /tmp/inv-ci
 
   macos-inventory:
     runs-on: macos-latest
