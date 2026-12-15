@@ -2,7 +2,7 @@
 
 Each rule comes from a parity run (step-0 gate, or the Streakly sample in
 `examples/streakly-swiftui`). Measured with RN 0.88 / Expo SDK 58 on the iOS 26.4 simulator.
-Re-check calibrated numbers (marked **calibrated**) on other versions with `nativeany parity`.
+Re-check calibrated numbers (marked **calibrated**) on other versions with `rwa parity`.
 
 ## Box model
 

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test } from 'node:test';
-import { lookupModule } from '../src/inventory/modules.js';
-import { renderMarkdown } from '../src/inventory/render.js';
+import { lookupModule } from '../src/modes/app/profiles/rn-expo/inventory/modules.js';
+import { renderMarkdown } from '../src/modes/app/profiles/rn-expo/inventory/render.js';
 import {
   flattenLinking,
   parseImports,
@@ -11,7 +11,7 @@ import {
   scanProject,
   screenSlug,
   starterConfig,
-} from '../src/inventory/scan.js';
+} from '../src/modes/app/profiles/rn-expo/inventory/scan.js';
 
 // Compiled tests run from dist/test, fixtures stay in the source tree.
 const fixture = (name: string) => path.resolve(import.meta.dirname, '../../test/fixtures', name);

@@ -2,9 +2,9 @@
 
 Five well-scoped ideas. Open an issue or a discussion before you start so we can agree on the shape. See [CONTRIBUTING.md](../CONTRIBUTING.md) for setup and checks.
 
-## 1. `nativeany parity --watch`
+## 1. `rwa parity --watch`
 
-Context: after each Swift edit you rerun `nativeany parity <screen>` by hand. A watch mode would rerun it when sources change.
+Context: after each Swift edit you rerun `rwa parity <screen>` by hand. A watch mode would rerun it when sources change.
 
 Files: `src/cli.ts` (flag and help text), `src/parity/run.ts`.
 
@@ -30,7 +30,7 @@ Acceptance:
 
 Context: only light mode is compared today.
 
-Files: `src/config.ts`, `src/sim/simctl.ts` (appearance), `src/parity/`, `skills/native-anything/references/`.
+Files: `src/config.ts`, `src/sim/simctl.ts` (appearance), `src/parity/`, `packs/expo-to-swiftui/`.
 
 Acceptance:
 - A run with `appearance: dark` sets the simulator appearance for both apps.
@@ -39,7 +39,7 @@ Acceptance:
 
 ## 4. More native-module mappings
 
-Context: `nativeany inventory` maps npm packages to SwiftUI counterparts and an effort level.
+Context: `rwa inventory` maps npm packages to SwiftUI counterparts and an effort level.
 
 Files: `src/inventory/modules.ts`, `test/`.
 

@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { run, sleep } from '../util/exec.js';
-import { step } from '../util/log.js';
+import { run, sleep } from '../../../../core/util/exec.js';
+import { step } from '../../../../core/util/log.js';
 
 export interface Device {
   udid: string;

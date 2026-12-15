@@ -14,7 +14,7 @@ Reanimated 4, MIT).
 
 ## Problems found, and what the CLI does about them
 
-| Problem | Handling in `nativeany` |
+| Problem | Handling in `rwa` |
 |---|---|
 | Expo's module scanner has a hard-coded 5 s timeout; a cold build on a slow disk fails at the end | the original build is retried once when that message appears (the retry is incremental, about 100 s) |
 | iOS asks "Open in …?" for a custom scheme the first time | the answer is written into the simulator's `com.apple.launchservices.schemeapproval.plist` before boot (verified: no prompt); if the device is already booted, it is accepted once through a Maestro flow (also verified). iOS remembers it per scheme and simulator |
@@ -31,7 +31,7 @@ A naive first port scored 99.3 % raw because the white background matches. The i
 (mismatches over pixels that are not a flat surface colour) moved from 91.7 % to 98.9 % over
 the same iterations. The defaults (ink >= 98.5 %, no solid diff cluster over 150 px², all
 labelled elements within 2 pt) sit between the rules-only port (97.3 %) and the calibrated one
-(98.9 %). See `skills/native-anything/references/thresholds.md`.
+(98.9 %). See `packs/expo-to-swiftui/checklists/thresholds.md`.
 
 ## Typical timings
 

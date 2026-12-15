@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import type { NativeAnyConfig } from '../config.js';
-import { loadRuns, type RunRecord, runDir } from '../parity/run.js';
-import type { Status } from '../parity/verdict.js';
+import { loadRuns, type RunRecord, runDir } from '../records.js';
+import type { Status } from '../scoring.js';
 import { run, which } from '../util/exec.js';
 import { step, warn } from '../util/log.js';
 import { readPng, resize, writePng } from '../util/png.js';

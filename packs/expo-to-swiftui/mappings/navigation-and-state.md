@@ -14,13 +14,13 @@
 | `presentation: 'transparentModal'` + custom slide | push with a hidden navigation bar and your own header view |
 | React Navigation `linking.config.screens` | the same paths in `Route(path:)` |
 
-Keep the route paths identical to the original. `nativeany parity` opens the native screen with
+Keep the route paths identical to the original. `rwa parity` opens the native screen with
 `-NativeAnyRoute <route>` (a launch argument, read from `UserDefaults`), so there is no system
 "Open in …?" prompt. Use `snippets/NativeAnyRoute.swift`. Also wire `.onOpenURL` so real deep
 links keep working; set `native.routeMode: "deeplink"` in the config to test them.
 
 The original app is opened with `simctl openurl <scheme>://<route>`. iOS asks "Open in …?" the
-first time per scheme. `nativeany` writes the answer into the simulator's preferences before it
+first time per scheme. `rwa` writes the answer into the simulator's preferences before it
 boots the device, or, if it is already booted, accepts the prompt once through Maestro.
 
 ## State

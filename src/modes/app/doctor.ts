@@ -1,9 +1,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
-
-import { listDevices } from './sim/simctl.js';
-import { run, which } from './util/exec.js';
-import { c } from './util/log.js';
+import { run, which } from '../../core/util/exec.js';
+import { c } from '../../core/util/log.js';
+import { listDevices } from './drivers/ios/simctl.js';
 
 export interface Check {
   name: string;

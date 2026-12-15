@@ -1,5 +1,5 @@
-import type { FrameResult } from './frames.js';
-import type { PixelResult } from './pixel.js';
+import type { FrameResult } from '../modes/app/comparators/frames.js';
+import type { PixelResult } from '../modes/app/comparators/pixel.js';
 
 /**
  * Parity thresholds. Defaults come from the step-0 gate (docs/GATE-NOTES.md): a rule-only port

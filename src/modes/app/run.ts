@@ -1,11 +1,23 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import type { NativeAnyConfig, ScreenConfig } from '../config.js';
-import { resolvePath } from '../config.js';
-import { buildNative, buildOriginal } from '../sim/build.js';
-import { captureScreen, nativeAppPath } from '../sim/capture.js';
-import { hierarchy } from '../sim/maestro.js';
+import type { NativeAnyConfig, ScreenConfig } from '../../core/config.js';
+import { resolvePath } from '../../core/config.js';
+import { type Offset, type ReferenceMeta, type RunRecord, refDir, runsDir } from '../../core/records.js';
+import { judge, type Status } from '../../core/scoring.js';
+import { sh } from '../../core/util/exec.js';
+import { c, info, step, warn } from '../../core/util/log.js';
+import { readPng, writePng } from '../../core/util/png.js';
+import {
+  compareFrames,
+  type Element,
+  extractElements,
+  type FrameResult,
+  formatFrames,
+} from './comparators/frames.js';
+import { bestOffset, comparePngs } from './comparators/pixel.js';
+import { captureScreen, nativeAppPath } from './drivers/ios/capture.js';
+import { hierarchy } from './drivers/ios/maestro.js';
 import {
   appDataContainer,
   boot,
@@ -17,44 +29,9 @@ import {
   resolveDevice,
   schemeApproved,
   terminate,
-} from '../sim/simctl.js';
-import { sh } from '../util/exec.js';
-import { c, info, step, warn } from '../util/log.js';
-import { readPng, writePng } from '../util/png.js';
-import { compareFrames, type Element, extractElements, type FrameResult, formatFrames } from './frames.js';
-import { bestOffset, comparePngs, type PixelResult } from './pixel.js';
-import { judge, type Status } from './verdict.js';
-
-export interface ReferenceMeta {
-  screen: string;
-  route: string;
-  capturedAt: string;
-  /** Local date (YYYY-MM-DD): references with dates on screen go stale at midnight. */
-  day: string;
-  hasHierarchy: boolean;
-}
-
-export interface Offset {
-  cluster: { x: number; y: number; w: number; h: number; pixels: number };
-  dx: number;
-  dy: number;
-  improvement: number;
-}
-
-export interface RunRecord {
-  screen: string;
-  route: string;
-  iteration: number;
-  at: string;
-  status: Status;
-  reasons: string[];
-  pixel: PixelResult;
-  frames: Omit<FrameResult, 'rows' | 'extra'> | null;
-  offsets: Offset[];
-  timings: Record<string, number>;
-  referenceDay: string;
-  note?: string;
-}
+} from './drivers/ios/simctl.js';
+import { buildOriginal } from './profiles/rn-expo/build.js';
+import { buildNative } from './profiles/swiftui/build.js';
 
 export interface Session {
   cfg: NativeAnyConfig;
@@ -66,9 +43,6 @@ export const today = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
-
-const refDir = (cfg: NativeAnyConfig, s: ScreenConfig) => path.join(cfg.outDir, 'ref', s.name);
-const runsDir = (cfg: NativeAnyConfig, s: ScreenConfig) => path.join(cfg.outDir, 'runs', s.name);
 
 export async function openSession(cfg: NativeAnyConfig): Promise<Session> {
   const device = await resolveDevice(cfg.device);
@@ -332,27 +306,5 @@ export function printRecord(r: RunRecord, cfg: NativeAnyConfig, frames: FrameRes
   info(c.dim(`  timings ms ${JSON.stringify(r.timings)}`));
 }
 
-/** Latest run per screen plus first run (for the red-to-green board). */
-export function loadRuns(cfg: NativeAnyConfig): Map<string, RunRecord[]> {
-  const out = new Map<string, RunRecord[]>();
-  for (const screen of cfg.screens) {
-    const dir = runsDir(cfg, screen);
-    if (!fs.existsSync(dir)) {
-      out.set(screen.name, []);
-      continue;
-    }
-    const runs = fs
-      .readdirSync(dir)
-      .filter((d) => fs.existsSync(path.join(dir, d, 'result.json')))
-      .sort()
-      .map((d) => JSON.parse(fs.readFileSync(path.join(dir, d, 'result.json'), 'utf8')) as RunRecord);
-    out.set(screen.name, runs);
-  }
-  return out;
-}
-
-export function runDir(cfg: NativeAnyConfig, screen: string, iteration: number): string {
-  return path.join(cfg.outDir, 'runs', screen, String(iteration).padStart(4, '0'));
-}
-
+export type { Offset, ReferenceMeta, RunRecord } from '../../core/records.js';
 export { buildOriginal };

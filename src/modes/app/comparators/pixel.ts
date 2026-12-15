@@ -1,7 +1,7 @@
 import pixelmatch from 'pixelmatch';
 import { PNG } from 'pngjs';
 
-import { hexToRgb, rgbToHex } from '../util/png.js';
+import { hexToRgb, rgbToHex } from '../../../core/util/png.js';
 
 /** A rectangle in points (pt). Multiply by the screen scale for pixels. */
 export interface Rect {

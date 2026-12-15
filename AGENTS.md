@@ -1,18 +1,20 @@
 # AGENTS.md
 
-Instructions for coding agents working **on this repository** (the `nativeany` CLI and skill).
-To **use** native-anything to port an app, read `skills/native-anything/SKILL.md` instead.
+Instructions for coding agents working **on this repository** (the `rwa` CLI and packs).
+To **use** rewrite-anything to port an app, read `packs/expo-to-swiftui/SKILL.md` instead.
 
 ## Layout
 
-- `src/cli.ts`: command-line entry (`nativeany`).
-- `src/inventory/`: static scan of an Expo / RN app (routes, deep links, native modules, port order).
-- `src/sim/`: simulator control (`simctl`), stable capture, Maestro, builds.
-- `src/parity/`: pixel diff (`pixel.ts`), element frames (`frames.ts`), verdict and thresholds
-  (`verdict.ts`), the parity run (`run.ts`).
-- `src/report/`: HTML board and GIF.
-- `skills/native-anything/`: the agent skill (SKILL.md, references, Swift snippets).
-- `examples/streakly-swiftui/`: the sample port and its parity board.
+- `src/cli.ts`: command-line entry (`rewrite-anything`, `rwa`, `nativeany`).
+- `src/core/`: engine-neutral parts. `config.ts` (loads `rewrite-anything.config.json` or the
+  legacy `nativeany.config.json`), `scoring.ts` (thresholds + verdict), `records.ts` (run
+  records on disk), `report/` (HTML board, GIF, parity report v0 adapter), `schema/` (parity
+  report JSON Schema + validator), `util/`.
+- `src/modes/app/`: app mode. `run.ts` (parity run), `comparators/` (pixel ink, element
+  frames), `drivers/ios/` (simctl, capture, Maestro), `profiles/rn-expo/` (inventory scan,
+  original-app build), `profiles/swiftui/` (native build), `doctor.ts`.
+- `packs/expo-to-swiftui/`: the first pack (pack.yaml, SKILL.md, mappings, checklists, snippets).
+- `examples/streakly-swiftui/`: the sample port, its parity board and `parity-report.v0.json`.
 - `test/`: unit tests (`node:test`), fixtures for the inventory scanner.
 
 ## Commands
@@ -30,8 +32,8 @@ Unit tests run on any OS. Simulator features need macOS, Xcode, an iOS runtime a
 
 - Node >= 20, TypeScript, ESM. Runtime dependencies stay minimal (pngjs, pixelmatch).
 - Do not change default thresholds or the ink / cluster definitions without a parity run that
-  shows why (before and after numbers), and update `skills/native-anything/references/thresholds.md`.
-- A new layout rule in `references/layout-rules.md` needs evidence from a parity run.
-- `RNLayout.swift` exists twice (skill snippet and the sample); keep them identical.
+  shows why (before and after numbers), and update `packs/expo-to-swiftui/checklists/thresholds.md`.
+- A new layout rule in `mappings/layout-rules.md` needs evidence from a parity run.
+- `RNLayout.swift` exists twice (pack snippet and the sample); keep them identical.
 - Never commit screenshots of private apps. Sample images come from the MIT-licensed Streakly port.
 - Commit messages: short, imperative, plain.

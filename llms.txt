@@ -1,16 +1,16 @@
-# native-anything
+# rewrite-anything
 
-> Agent skill + CLI (`nativeany`) that ports a React Native / Expo app to SwiftUI one screen at a time. Each screen is checked against the original on the iOS simulator: pixel "ink" match, solid diff clusters, and element frames from the accessibility tree. Requires macOS, Xcode, an iOS simulator and Maestro.
+> Pre-release. Rewrite any app or backend with any AI agent, then prove it still works the same. Today: app mode, an agent skill pack + CLI (`rwa`, alias `rewrite-anything`, `nativeany`) that ports a React Native / Expo app to SwiftUI one screen at a time. Each screen is checked against the original on the iOS simulator: pixel "ink" match, solid diff clusters, and element frames from the accessibility tree. Requires macOS, Xcode, an iOS simulator and Maestro.
 
 ## Docs
 
 - [README](README.md): what it does, install, quick start, honest limits
-- [Skill](skills/native-anything/SKILL.md): the step-by-step method for agents (inventory, scaffold, port one screen, parity loop, next)
-- [Layout rules](skills/native-anything/references/layout-rules.md): React Native to SwiftUI layout and typography rules with evidence
-- [Thresholds](skills/native-anything/references/thresholds.md): what pass, close and fail mean
-- [Parity loop](skills/native-anything/references/parity-loop.md): commands, outputs, timings, common failures
-- [Fixtures](skills/native-anything/references/fixtures.md): same data in both apps
-- [Navigation and state](skills/native-anything/references/navigation-and-state.md)
+- [Pack: expo-to-swiftui](packs/expo-to-swiftui/pack.yaml): the step-by-step method for agents (inventory, scaffold, port one screen, parity loop, next)
+- [Layout rules](packs/expo-to-swiftui/mappings/layout-rules.md): React Native to SwiftUI layout and typography rules with evidence
+- [Thresholds](packs/expo-to-swiftui/checklists/thresholds.md): what pass, close and fail mean
+- [Parity loop](packs/expo-to-swiftui/checklists/parity-loop.md): commands, outputs, timings, common failures
+- [Fixtures](packs/expo-to-swiftui/checklists/fixtures.md): same data in both apps
+- [Navigation and state](packs/expo-to-swiftui/mappings/navigation-and-state.md)
 - [Gate notes](docs/GATE-NOTES.md): why the thresholds are what they are
 
 ## Example
@@ -20,8 +20,8 @@
 
 ## Commands
 
-- `nativeany doctor`: check Xcode, simulator, Maestro, ffmpeg
-- `nativeany inventory <app> [--init]`: routes, deep links, native modules with SwiftUI equivalents, port order
-- `nativeany capture [--build]`: capture the original screens
-- `nativeany parity <screen|--all> [--frames]`: build, capture and diff the native screen
-- `nativeany report`: HTML parity board and red-to-green GIF
+- `rwa doctor`: check Xcode, simulator, Maestro, ffmpeg
+- `rwa inventory <app> [--init]`: routes, deep links, native modules with SwiftUI equivalents, port order
+- `rwa capture [--build]`: capture the original screens
+- `rwa parity <screen|--all> [--frames]`: build, capture and diff the native screen
+- `rwa report`: HTML parity board and red-to-green GIF

@@ -1,10 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import type { NativeAnyConfig } from '../config.js';
-import { resolvePath } from '../config.js';
-import { run, sh, sleep } from '../util/exec.js';
-import { info, step, warn } from '../util/log.js';
+import type { NativeAnyConfig } from '../../../../core/config.js';
+import { resolvePath } from '../../../../core/config.js';
+import { run, sleep } from '../../../../core/util/exec.js';
+import { info, step, warn } from '../../../../core/util/log.js';
 
 /** Expo's autolinking scanner has a hard-coded 5 s timeout that a cold build on a slow disk can hit. */
 export const EXPO_SCAN_TIMEOUT = /Scanning for @ExpoModule classes didn.t complete/i;
@@ -104,14 +104,4 @@ export async function buildOriginal(cfg: NativeAnyConfig, jobs = 4): Promise<Bui
     return false;
   });
   return { ok, app, attempts, seconds: Math.round((Date.now() - start) / 1000), log };
-}
-
-/** Runs the native app's build command (e.g. a swiftc fast path or xcodebuild). */
-export async function buildNative(
-  cfg: NativeAnyConfig,
-): Promise<{ ok: boolean; seconds: number; log: string }> {
-  if (!cfg.native.build) return { ok: true, seconds: 0, log: 'no build command configured' };
-  step(`native build: ${cfg.native.build}`);
-  const r = await sh(cfg.native.build, { cwd: cfg.root, timeoutMs: 30 * 60 * 1000 });
-  return { ok: r.code === 0, seconds: Math.round(r.ms / 1000), log: (r.stdout + r.stderr).slice(-8000) };
 }

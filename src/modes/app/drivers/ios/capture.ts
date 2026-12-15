@@ -4,11 +4,11 @@ import path from 'node:path';
 
 import { PNG } from 'pngjs';
 
-import type { NativeAnyConfig, ScreenConfig } from '../config.js';
-import { resolvePath } from '../config.js';
-import { sleep } from '../util/exec.js';
-import { step, warn } from '../util/log.js';
-import { dominantShare, lumaStdDev } from '../util/png.js';
+import type { NativeAnyConfig, ScreenConfig } from '../../../../core/config.js';
+import { resolvePath } from '../../../../core/config.js';
+import { sleep } from '../../../../core/util/exec.js';
+import { step, warn } from '../../../../core/util/log.js';
+import { dominantShare, lumaStdDev } from '../../../../core/util/png.js';
 import { approvalFlow, runFlow } from './maestro.js';
 import { type Device, launch, openUrl, schemeApproved, screenshot, terminate } from './simctl.js';
 

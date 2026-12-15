@@ -3,12 +3,17 @@ import { describe, it } from 'node:test';
 
 import type { PNG } from 'pngjs';
 
-import { expandEnv, parseConfig } from '../src/config.js';
-import { compareFrames, type Element, extractElements } from '../src/parity/frames.js';
-import { bestOffset, buildIgnoreMask, comparePngs, dominantColors } from '../src/parity/pixel.js';
-import { DEFAULT_THRESHOLDS, judge } from '../src/parity/verdict.js';
-import { textWidth } from '../src/report/font.js';
-import { createImage, dominantShare, fillRect, lumaStdDev } from '../src/util/png.js';
+import { expandEnv, parseConfig } from '../src/core/config.js';
+import { textWidth } from '../src/core/report/font.js';
+import { DEFAULT_THRESHOLDS, judge } from '../src/core/scoring.js';
+import { createImage, dominantShare, fillRect, lumaStdDev } from '../src/core/util/png.js';
+import { compareFrames, type Element, extractElements } from '../src/modes/app/comparators/frames.js';
+import {
+  bestOffset,
+  buildIgnoreMask,
+  comparePngs,
+  dominantColors,
+} from '../src/modes/app/comparators/pixel.js';
 
 const W = 90;
 const H = 180;

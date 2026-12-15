@@ -1,14 +1,16 @@
 {
-  "name": "native-anything",
-  "version": "0.1.0",
-  "description": "Port a React Native / Expo app to SwiftUI one screen at a time, each screen checked against the original on the iOS simulator.",
+  "name": "rewrite-anything",
+  "version": "0.2.0-alpha.1",
+  "description": "Rewrite any app or backend with any AI agent, then prove it still works the same. Pre-release: app mode (React Native/Expo to SwiftUI on iOS) works today.",
   "type": "module",
   "bin": {
+    "rewrite-anything": "dist/src/cli.js",
+    "rwa": "dist/src/cli.js",
     "nativeany": "dist/src/cli.js"
   },
   "files": [
     "dist/src",
-    "skills",
+    "packs",
     "AGENTS.md",
     "llms.txt",
     "README.md",
@@ -19,35 +21,39 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && node scripts/copy-assets.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "biome check src test",
     "test": "npm run build && node --test dist/test/*.test.js",
     "prepublishOnly": "npm run lint && npm test"
   },
   "keywords": [
-    "react-native",
-    "expo",
-    "swiftui",
-    "ios",
-    "migration",
-    "port",
-    "rewrite",
-    "simulator",
-    "visual-regression",
-    "pixel-diff",
     "agent-skill",
     "claude-code",
-    "codex"
+    "codex",
+    "equivalence",
+    "expo",
+    "ios",
+    "migration",
+    "migration-verification",
+    "parity",
+    "pixel-diff",
+    "port",
+    "react-native",
+    "rewrite",
+    "rewrite-anything",
+    "simulator",
+    "swiftui",
+    "visual-regression"
   ],
   "author": "Faris Basha",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/farisbasha/native-anything.git"
+    "url": "git+https://github.com/farisbasha/rewrite-anything.git"
   },
-  "homepage": "https://github.com/farisbasha/native-anything#readme",
-  "bugs": "https://github.com/farisbasha/native-anything/issues",
+  "homepage": "https://github.com/farisbasha/rewrite-anything#readme",
+  "bugs": "https://github.com/farisbasha/rewrite-anything/issues",
   "dependencies": {
     "pixelmatch": "^8.0.0",
     "pngjs": "^7.0.0"

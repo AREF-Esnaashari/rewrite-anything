@@ -1,30 +1,61 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-dark.svg">
-    <img src="docs/brand/logo.svg" alt="native-anything" width="420">
+    <img src="docs/brand/logo.svg" alt="rewrite-anything" width="420">
   </picture>
 </p>
 
-<p align="center"><b>Port your React Native / Expo app to SwiftUI, one screen at a time,<br>
-each screen checked against the original on the iOS simulator.</b></p>
+<p align="center"><b>Rewrite any app or backend with any AI agent, then prove it still works the same.</b></p>
+
+> **Pre-release, not announced yet.** `rewrite-anything` is the new name of `native-anything`
+> (renamed 15 Dec 2026). What exists today is *app mode* for one direction, React Native / Expo to
+> SwiftUI on iOS. Everything else on the roadmap below is not built yet. Interfaces and the report
+> format may still change (`0.2.0-alpha`).
 
 <p align="center">
   <img src="examples/streakly-swiftui/parity/parity.gif" alt="Parity board: five Streakly screens go from red to green as the SwiftUI port converges on the React Native original" width="100%">
 </p>
 
-native-anything is two things:
+## The idea
 
-- **An agent skill** ([`skills/native-anything`](skills/native-anything/SKILL.md)) for Claude
-  Code, Codex, Cursor and other coding agents: the method (inventory, scaffold, port one screen,
-  parity loop, next screen), React Native to SwiftUI layout rules learned from real parity runs,
-  and Swift helpers.
-- **A CLI, `nativeany`**, that tells the agent when a screen is done. It opens the same route in
-  the original app and in the SwiftUI app on the same simulator, and compares them: pixel
-  "ink" match, solid diff clusters with the offset that would fix them, and element frames from
-  the accessibility tree. Then it draws a parity board.
+Coding agents can rewrite an app in a new framework or language. The hard part is knowing the
+rewrite is right. rewrite-anything is the open **proof layer**: it does not write the port (any
+agent does), it measures whether the rewrite behaves like the original and tells the agent what
+to fix. A script decides PASS or FAIL, never the model.
+
+Every claim names its boundary, corpus, noise floor, comparator and waivers (see the
+[parity report format](src/core/schema/parity-report.v0.json)).
+
+## What works today
+
+- **App mode, iOS: React Native / Expo to SwiftUI.** Open the same route in the original and in
+  the SwiftUI app on one simulator and compare them: pixel "ink" match, solid diff clusters with
+  the offset that would fix them, element frames from the accessibility tree. Then draw a board.
+- **An agent skill pack** ([`packs/expo-to-swiftui`](packs/expo-to-swiftui)) for Claude Code,
+  Codex, Cursor and others: the method, layout rules learned from real parity runs, Swift helpers.
+- **A report format, v0**: `rwa report validate <file>` checks a parity report against the
+  [JSON Schema](src/core/schema/parity-report.v0.json).
+- **A CLI**: `rewrite-anything`, short alias `rwa`; the old `nativeany` command still works, and
+  `nativeany.config.json` files still load.
 
 The agent writes the SwiftUI. The CLI decides whether it matches. A screen is only done when
-`nativeany parity` says **PASS**.
+`rwa parity` says **PASS**.
+
+## Roadmap (honest)
+
+| Area | Status |
+|---|---|
+| App mode, iOS (simulator): RN/Expo to SwiftUI | works today (5 screens of one sample app proven) |
+| Parity report format v0 + validator | alpha, in this release |
+| Noise floor (capture each original twice) and mutation self-test of the judge | next |
+| Android emulator driver, Jetpack Compose profile | planned |
+| Web driver (headless Chrome), web to Expo | planned |
+| API mode (HTTP corpus replay against old and new backend) | planned, gated on a feasibility spike |
+| More packs (contributed migrations in one fixed shape, see [packs/](packs)) | first pack today |
+| MCP server, GitHub Action with PR report | planned |
+
+Nothing in "planned" is claimed to work. A direction becomes "supported" only with a published
+parity board reproduced in CI.
 
 ## Example: Streakly
 
@@ -56,14 +87,14 @@ and Today drop to 95.7% and Habit detail to 97.2%; New and Edit stay at 99.6%.
 ## How it works
 
 ```
-nativeany inventory ../my-expo-app --init   # routes, deep links, native modules -> SwiftUI, port order
-nativeany capture --build                   # Release build of the original, capture every route
+rwa inventory ../my-expo-app --init   # routes, deep links, native modules -> SwiftUI, port order
+rwa capture --build                   # Release build of the original, capture every route
 # the agent ports one screen to SwiftUI
-nativeany parity settings                   # build, open the same route, diff, PASS / CLOSE / FAIL
-nativeany report                            # HTML board + parity.gif
+rwa parity settings                   # build, open the same route, diff, PASS / CLOSE / FAIL
+rwa report                            # HTML board + parity.gif
 ```
 
-`nativeany parity` output tells the agent what to fix:
+`rwa parity` output tells the agent what to fix:
 
 ```
 FAIL today #4  ink 97.19%  content 99.31%  raw 99.82%  largest cluster 121 px²
@@ -85,7 +116,7 @@ PASS today #6  ink 98.93%  content 99.74%  raw 99.93%  largest cluster 57 px²
 The skill teaches the rules that cost the most iterations, for example: RN text wraps without
 SwiftUI's orphan avoidance, RN `lineHeight` lifts the baseline, Yoga snaps to 1/3 pt, RN
 `opacity` is group opacity, a `Pressable` exposes one accessibility element with the joined
-texts. See [layout-rules.md](skills/native-anything/references/layout-rules.md).
+texts. See [layout-rules.md](packs/expo-to-swiftui/mappings/layout-rules.md).
 
 ## Requirements
 
@@ -95,28 +126,28 @@ texts. See [layout-rules.md](skills/native-anything/references/layout-rules.md).
 - ffmpeg (optional, for the GIF)
 - The original app must build for the simulator (Expo: `expo prebuild`, `pod install`).
 
-`nativeany doctor` checks all of these.
+`rwa doctor` checks all of these.
 
 ## Install
 
 ```sh
-npm install -g native-anything     # or run with npx native-anything <command>
-nativeany doctor
+npm install -g rewrite-anything     # or run with npx rewrite-anything <command>
+rwa doctor
 ```
 
 Add the skill to your agent:
 
 ```sh
 # Claude Code (project skill)
-mkdir -p .claude/skills && cp -R "$(npm root -g)/native-anything/skills/native-anything" .claude/skills/
-# Codex / Cursor / others: point the agent at skills/native-anything/SKILL.md (or AGENTS.md include)
+mkdir -p .claude/skills && cp -R "$(npm root -g)/rewrite-anything/packs/expo-to-swiftui" .claude/skills/
+# Codex / Cursor / others: point the agent at packs/expo-to-swiftui/SKILL.md (or AGENTS.md include)
 ```
 
-Then ask your agent: *"Port the settings screen of ../my-expo-app to SwiftUI with native-anything."*
+Then ask your agent: *"Port the settings screen of ../my-expo-app to SwiftUI with rewrite-anything."*
 
 ## Configuration
 
-`nativeany inventory --init` writes a starter `nativeany.config.json`:
+`rwa inventory --init` writes a starter `nativeany.config.json` (`rewrite-anything.config.json` is also accepted):
 
 ```json
 {
@@ -133,7 +164,7 @@ Then ask your agent: *"Port the settings screen of ../my-expo-app to SwiftUI wit
 ```
 
 - `seed` writes the same fixture into both apps (needed for dynamic routes):
-  [fixtures.md](skills/native-anything/references/fixtures.md).
+  [fixtures.md](packs/expo-to-swiftui/checklists/fixtures.md).
 - `flats` are your surface colour tokens, excluded from the ink score. Do not add text colours.
 - `masks` per screen hide content that differs by nature (a clock). Each mask shows on the board.
 - `${ENV}` placeholders are expanded, so configs can be shared.
@@ -141,7 +172,7 @@ Then ask your agent: *"Port the settings screen of ../my-expo-app to SwiftUI wit
 ## What it is not
 
 - Not a transpiler. An agent (or you) writes real SwiftUI; the tool verifies it.
-- iOS only for now. Kotlin / Jetpack Compose is planned for 0.2, web to Expo after that.
+- iOS only for now (see the roadmap).
 - It compares still frames of the first viewport. Animations, gestures, scrolling content and
   behaviour still need your tests.
 - Parity is measured on the simulator, light mode by default. Thresholds come from light,
@@ -149,11 +180,11 @@ Then ask your agent: *"Port the settings screen of ../my-expo-app to SwiftUI wit
 
 ## Docs
 
-- [Skill and method](skills/native-anything/SKILL.md)
-- [Layout rules](skills/native-anything/references/layout-rules.md),
-  [navigation and state](skills/native-anything/references/navigation-and-state.md),
-  [parity loop](skills/native-anything/references/parity-loop.md),
-  [thresholds](skills/native-anything/references/thresholds.md)
+- [Skill and method](packs/expo-to-swiftui/SKILL.md)
+- [Layout rules](packs/expo-to-swiftui/mappings/layout-rules.md),
+  [navigation and state](packs/expo-to-swiftui/mappings/navigation-and-state.md),
+  [parity loop](packs/expo-to-swiftui/checklists/parity-loop.md),
+  [thresholds](packs/expo-to-swiftui/checklists/thresholds.md)
 - [Contributing](CONTRIBUTING.md), [good first issues](docs/good-first-issues.md),
   [security](SECURITY.md), [changelog](CHANGELOG.md)
 

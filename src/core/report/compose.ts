@@ -1,6 +1,6 @@
 import { PNG } from 'pngjs';
 
-import type { Status } from '../parity/verdict.js';
+import type { Status } from '../scoring.js';
 import { blit, createImage, fillRect, readPng, resize, strokeRect } from '../util/png.js';
 import { drawText, textWidth } from './font.js';
 

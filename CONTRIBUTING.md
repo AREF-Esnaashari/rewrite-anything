@@ -7,8 +7,8 @@ Thanks for helping. This project ports React Native / Expo screens to SwiftUI an
 You need Node 20 or newer.
 
 ```sh
-git clone https://github.com/farisbasha/native-anything
-cd native-anything
+git clone https://github.com/farisbasha/rewrite-anything
+cd rewrite-anything
 npm ci
 ```
 
@@ -20,7 +20,7 @@ npm run typecheck   # tsc --noEmit
 npm test            # builds, then runs node --test
 ```
 
-Unit tests run on any OS. Features that drive the simulator (`capture`, `parity`, `seed`) need macOS, Xcode, Maestro and ffmpeg. Run `nativeany doctor` to see what is missing.
+Unit tests run on any OS. Features that drive the simulator (`capture`, `parity`, `seed`) need macOS, Xcode, Maestro and ffmpeg. Run `rwa doctor` to see what is missing.
 
 ## Layout
 
@@ -30,7 +30,7 @@ Unit tests run on any OS. Features that drive the simulator (`capture`, `parity`
 | `src/parity/` | Capture, ink match and element-frame comparison. |
 | `src/sim/` | `xcrun simctl`, Maestro and ffmpeg wrappers. |
 | `src/report/` | HTML parity board and GIF. |
-| `skills/native-anything/` | The agent skill: `references/` (rules) and `snippets/` (SwiftUI code). |
+| `packs/expo-to-swiftui/` | The agent skill: `references/` (rules) and `snippets/` (SwiftUI code). |
 | `examples/streakly-swiftui/` | Sample port with its parity results. |
 | `test/` | Unit tests and fixtures. |
 
@@ -42,7 +42,7 @@ Unit tests run on any OS. Features that drive the simulator (`capture`, `parity`
 
 ## Add an RN to SwiftUI layout rule
 
-Rules live in `skills/native-anything/references/`, with code in `skills/native-anything/snippets/`.
+Rules live in `packs/expo-to-swiftui/`, with code in `packs/expo-to-swiftui/snippets/`.
 
 Every rule needs evidence: a parity run before the rule (the mismatch) and after it (the match), with the numbers in the pull request. A rule without numbers will not be merged. Use the "New RN to SwiftUI rule" issue form to discuss it first.
 

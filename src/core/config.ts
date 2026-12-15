@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import type { Rect } from './parity/pixel.js';
-import { DEFAULT_THRESHOLDS, type Thresholds } from './parity/verdict.js';
+import type { Rect } from '../modes/app/comparators/pixel.js';
+import { DEFAULT_THRESHOLDS, type Thresholds } from './scoring.js';
 
 export interface ScreenConfig {
   /** Short id used for folders and the board (e.g. `today`, `habit`). */
@@ -72,7 +72,11 @@ export interface NativeAnyConfig {
   settleTimeout: number;
 }
 
+/** Legacy name, still written by `inventory --init` and always accepted. */
 export const CONFIG_FILE = 'nativeany.config.json';
+/** New name. Both files use the same format; if both exist in a folder, this one wins. */
+export const CONFIG_FILE_NEW = 'rewrite-anything.config.json';
+export const CONFIG_FILES = [CONFIG_FILE_NEW, CONFIG_FILE] as const;
 
 /** Replaces `${VAR}` with environment variables (empty if unset). */
 export function expandEnv(value: string, env: NodeJS.ProcessEnv = process.env): string {
@@ -91,8 +95,10 @@ function expandAll<T>(v: T): T {
 export function findConfig(start = process.cwd()): string | null {
   let dir = path.resolve(start);
   for (;;) {
-    const f = path.join(dir, CONFIG_FILE);
-    if (fs.existsSync(f)) return f;
+    for (const name of CONFIG_FILES) {
+      const f = path.join(dir, name);
+      if (fs.existsSync(f)) return f;
+    }
     const up = path.dirname(dir);
     if (up === dir) return null;
     dir = up;
@@ -132,7 +138,10 @@ export function parseConfig(raw: unknown, root: string): NativeAnyConfig {
     flats: c.flats ?? 'auto',
     outDir: path.resolve(
       root,
-      process.env.NATIVEANY_OUT_DIR || (c.outDir as string | undefined) || '.nativeany',
+      process.env.REWRITE_ANYTHING_OUT_DIR ||
+        process.env.NATIVEANY_OUT_DIR ||
+        (c.outDir as string | undefined) ||
+        '.nativeany',
     ),
     root,
     settleTimeout: c.settleTimeout ?? 25,
@@ -141,7 +150,10 @@ export function parseConfig(raw: unknown, root: string): NativeAnyConfig {
 
 export function loadConfig(file?: string): NativeAnyConfig {
   const f = file ? path.resolve(file) : findConfig();
-  if (!f) throw new Error(`no ${CONFIG_FILE} found (run \`nativeany init\` or pass --config)`);
+  if (!f)
+    throw new Error(
+      `no ${CONFIG_FILE_NEW} or ${CONFIG_FILE} found (run \`rwa inventory --init\` or pass --config)`,
+    );
   const raw = JSON.parse(fs.readFileSync(f, 'utf8'));
   return parseConfig(raw, path.dirname(f));
 }

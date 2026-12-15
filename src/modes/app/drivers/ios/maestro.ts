@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { run } from '../util/exec.js';
+import { run } from '../../../../core/util/exec.js';
 
 const env = () => ({
   ...process.env,

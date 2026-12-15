@@ -1,12 +1,12 @@
 # The parity loop
 
 ```
-nativeany parity <screen>        # build, install, capture, diff (frames when pixels pass)
-nativeany parity <screen> --frames   # always read element frames (about 30 s)
-nativeany parity --all           # every screen, one build
-nativeany capture --refresh      # recapture the original screens
-nativeany report                 # HTML board + parity.gif
-nativeany shutdown               # shut the simulator down when you stop
+rwa parity <screen>        # build, install, capture, diff (frames when pixels pass)
+rwa parity <screen> --frames   # always read element frames (about 30 s)
+rwa parity --all           # every screen, one build
+rwa capture --refresh      # recapture the original screens
+rwa report                 # HTML board + parity.gif
+rwa shutdown               # shut the simulator down when you stop
 ```
 
 Every run is kept in `.nativeany/runs/<screen>/<n>/`: `original.png`, `native.png`, `diff.png`
@@ -27,7 +27,7 @@ were read. Look at the diff image when the numbers are not enough.
 
 | Symptom | Likely cause |
 |---|---|
-| Whole screen red, ink near 0 | The reference is a splash or a different screen. `nativeany capture --refresh <screen>`. |
+| Whole screen red, ink near 0 | The reference is a splash or a different screen. `rwa capture --refresh <screen>`. |
 | Text block red with `dx` of a few pt | Different line wrapping: use `RNText`. |
 | Glyph red, `dy` 1-2 pt | RN `lineHeight` placement: `RNText(..., lineHeight:)`. |
 | Every emoji outlined, `dx 0.33` | RN emoji placement: `.rnEmojiOffset()` (check per size). |

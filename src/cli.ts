@@ -3,10 +3,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 
-import { loadConfig, screenByName } from './config.js';
-import { doctor, formatChecks } from './doctor.js';
-import { renderMarkdown } from './inventory/render.js';
-import { scanProject, starterConfig } from './inventory/scan.js';
+import { loadConfig, screenByName } from './core/config.js';
+import { writeReport } from './core/report/html.js';
+import { type BoardJson, boardToParityReport } from './core/report/parity-report.js';
+import { validateParityReport } from './core/schema/validate.js';
+import { c, info, setQuiet } from './core/util/log.js';
+import { doctor, formatChecks } from './modes/app/doctor.js';
+import { shutdown } from './modes/app/drivers/ios/simctl.js';
+import { renderMarkdown } from './modes/app/profiles/rn-expo/inventory/render.js';
+import { scanProject, starterConfig } from './modes/app/profiles/rn-expo/inventory/scan.js';
 import {
   buildOriginalApp,
   ensureOriginal,
@@ -15,27 +20,27 @@ import {
   type RunRecord,
   reference,
   seed,
-} from './parity/run.js';
-import { writeReport } from './report/html.js';
-import { shutdown } from './sim/simctl.js';
-import { c, info, setQuiet } from './util/log.js';
+} from './modes/app/run.js';
 
-const VERSION = '0.1.0';
+const VERSION = '0.2.0-alpha.1';
 
-const HELP = `nativeany ${VERSION}: port a React Native / Expo app to SwiftUI, one verified screen at a time
+const HELP = `rewrite-anything ${VERSION} (alias: rwa, nativeany): rewrite an app with any agent, then prove it still works the same.
+App mode today: React Native / Expo to SwiftUI, one verified screen at a time (pre-release).
 
 Usage
-  nativeany doctor [--device <name|udid>]       check Xcode, simulator, Maestro, ffmpeg
-  nativeany inventory [dir] [--out <dir>]       routes, deep links, native modules, port order
+  rwa doctor [--device <name|udid>]       check Xcode, simulator, Maestro, ffmpeg
+  rwa inventory [dir] [--out <dir>]       routes, deep links, native modules, port order
                       [--init]                  also write a starter nativeany.config.json
-  nativeany capture [screen...] [--build]       capture the original app's screens (references)
+  rwa capture [screen...] [--build]       capture the original app's screens (references)
                     [--refresh]                 recapture even if today's reference exists
-  nativeany parity <screen...|--all>            build + capture the native screen, diff it
+  rwa parity <screen...|--all>            build + capture the native screen, diff it
                    [--frames|--no-frames]       element frames: always / never (default: on pixel pass)
                    [--no-build] [--refresh]
-  nativeany seed                                run the config's seed hook (same data in both apps)
-  nativeany report [--no-gif]                   HTML parity board + red-to-green GIF
-  nativeany shutdown                            shut the simulator down
+  rwa seed                                run the config's seed hook (same data in both apps)
+  rwa report [--no-gif]                   HTML parity board + red-to-green GIF
+  rwa report validate <file>              check a parity report (v0) against the schema
+  rwa report convert <board.json>         turn a board.json into a v0 report [--out f] [--config f] [--env k=v]
+  rwa shutdown                            shut the simulator down
 
 Options
   --config <file>   path to nativeany.config.json (default: search upwards)
@@ -44,7 +49,7 @@ Options
   -h, --help        this help
   -v, --version     version
 
-Docs: https://github.com/farisbasha/native-anything`;
+Docs: https://github.com/farisbasha/rewrite-anything`;
 
 async function main(argv: string[]): Promise<number> {
   const { values, positionals } = parseArgs({
@@ -54,6 +59,9 @@ async function main(argv: string[]): Promise<number> {
       config: { type: 'string' },
       device: { type: 'string' },
       out: { type: 'string' },
+      env: { type: 'string', multiple: true },
+      from: { type: 'string' },
+      to: { type: 'string' },
       init: { type: 'boolean' },
       build: { type: 'boolean' },
       'no-build': { type: 'boolean' },
@@ -161,6 +169,46 @@ async function main(argv: string[]): Promise<number> {
     }
 
     case 'report': {
+      if (rest[0] === 'validate') {
+        const file = rest[1];
+        if (!file) throw new Error('usage: rwa report validate <parity-report.json>');
+        const errs = validateParityReport(JSON.parse(fs.readFileSync(path.resolve(file), 'utf8')));
+        if (values.json)
+          console.log(JSON.stringify({ file, valid: errs.length === 0, errors: errs }, null, 2));
+        else if (errs.length) console.log(errs.map((e) => `  - ${e}`).join('\n'));
+        info(
+          errs.length ? c.red(`INVALID ${file} (${errs.length} problem(s))`) : `${c.green('valid')} ${file}`,
+        );
+        return errs.length ? 1 : 0;
+      }
+      if (rest[0] === 'convert') {
+        const file = rest[1];
+        if (!file)
+          throw new Error(
+            'usage: rwa report convert <board.json> [--out <file>] [--config <file>] [--env k=v]',
+          );
+        const board = JSON.parse(fs.readFileSync(path.resolve(file), 'utf8')) as BoardJson;
+        const environment = Object.fromEntries(
+          (values.env ?? []).map((kv) => {
+            const i = kv.indexOf('=');
+            return [kv.slice(0, i), kv.slice(i + 1)];
+          }),
+        );
+        const report = boardToParityReport(board, {
+          toolVersion: VERSION,
+          config: values.config ? loadConfig(values.config) : undefined,
+          environment,
+          direction: values.from && values.to ? { from: values.from, to: values.to } : undefined,
+        });
+        const errs = validateParityReport(report);
+        if (errs.length) throw new Error(`converted report is invalid:\n  - ${errs.join('\n  - ')}`);
+        const text = `${JSON.stringify(report, null, 2)}\n`;
+        if (values.out) {
+          fs.writeFileSync(path.resolve(values.out), text);
+          info(`${c.green('wrote')} ${values.out}`);
+        } else process.stdout.write(text);
+        return 0;
+      }
       const cfg = loadConfig(values.config);
       const out = await writeReport(cfg, { gif: !values['no-gif'] });
       info(`${c.green('board')} ${out.html}`);
@@ -170,7 +218,7 @@ async function main(argv: string[]): Promise<number> {
 
     case 'shutdown': {
       const cfg = loadConfig(values.config);
-      const s = await import('./sim/simctl.js').then((m) => m.resolveDevice(cfg.device));
+      const s = await import('./modes/app/drivers/ios/simctl.js').then((m) => m.resolveDevice(cfg.device));
       await shutdown(s.udid);
       info(`shut down ${s.name}`);
       return 0;
