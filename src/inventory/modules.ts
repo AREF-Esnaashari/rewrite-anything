@@ -118,7 +118,12 @@ export const MODULE_TABLE: Entry[] = [
     'UserDefaults / @AppStorage',
     'Key-value strings; JSON-encode values.',
   ),
-  e('react-native-mmkv', 'easy', 'UserDefaults', 'Key-value store; UserDefaults is enough for most uses.'),
+  e(
+    'react-native-mmkv',
+    'medium',
+    'UserDefaults / @AppStorage',
+    'MMKV data does not carry over: export the old store from the RN build, then write the same keys and types into UserDefaults; use SwiftData if it holds more than preferences.',
+  ),
   e('expo-secure-store', 'easy', 'Keychain Services', 'SecItemAdd / SecItemCopyMatching wrapper.'),
   e('expo-file-system', 'easy', 'FileManager', 'Documents and caches directories.'),
   e('expo-document-picker', 'easy', '.fileImporter', 'SwiftUI file importer.'),
@@ -165,7 +170,7 @@ export const MODULE_TABLE: Entry[] = [
     ['react-native-maps', 'expo-maps'],
     'medium',
     'MapKit (Map)',
-    'Markers become Annotation; polylines become MapPolyline.',
+    'Markers become Annotation, polylines MapPolyline and circles MapCircle; the camera region becomes MapCameraPosition, and clustering is MapKit annotation clustering rather than a JS layer.',
   ),
   e(
     'expo-av',
@@ -352,7 +357,36 @@ export const MODULE_TABLE: Entry[] = [
   ),
   e('zod', 'easy', 'Codable + validation', 'Decode with Codable and validate by hand.'),
   e(['date-fns', 'dayjs'], 'easy', 'Date + Calendar + DateFormatter', 'Use Calendar and Date.FormatStyle.'),
-  // Platform shims
+  e(
+    'expo-widgets',
+    'hard',
+    'WidgetKit (separate extension target)',
+    'Widgets live in their own target with a timeline provider; share data with the app through an App Group container, not app state.',
+  ),
+  e(
+    'expo-network',
+    'easy',
+    'NWPathMonitor (Network framework)',
+    'Path updates replace the connectivity listener; check path.status and interface type.',
+  ),
+  e(
+    'expo-speech',
+    'easy',
+    'AVSpeechSynthesizer',
+    'Utterance rate, pitch and voice map directly; delegate callbacks report start and finish.',
+  ),
+  e(
+    'react-native-track-player',
+    'hard',
+    'AVPlayer + MPNowPlayingInfoCenter + MPRemoteCommandCenter',
+    'Background audio needs the audio session category, lock-screen metadata and remote commands wired by hand.',
+  ),
+  e(
+    '@notifee/react-native',
+    'medium',
+    'UNUserNotificationCenter',
+    'Channels become notification categories; triggers become calendar or time-interval requests.',
+  ), // Platform shims
   e(['react-native-web', 'react-dom'], 'drop', '(not needed)', 'Web target only.'),
   e(['react', 'react-native', 'expo'], 'drop', 'SwiftUI', 'The framework being replaced.'),
 ];
