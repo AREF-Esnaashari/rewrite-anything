@@ -1,11 +1,18 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-dark.svg">
-    <img src="docs/brand/logo.svg" alt="rewrite-anything" width="420">
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/lockup-dark.svg">
+    <img src=".github/assets/lockup-light.svg" alt="rewrite-anything" width="420">
   </picture>
 </p>
 
 <p align="center"><b>Rewrite any app or backend with any AI agent, then prove it still works the same.</b></p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/hero-poster-dark.png">
+    <img src=".github/assets/hero-poster-light.png" alt="Illustration: an Expo screen and its SwiftUI rewrite side by side with a proven badge" width="100%">
+  </picture>
+</p>
 
 > **Pre-release, not announced yet.** `rewrite-anything` is the new name of `native-anything`
 > (renamed 15 Dec 2026). What exists today is *app mode* for one direction, React Native / Expo to
