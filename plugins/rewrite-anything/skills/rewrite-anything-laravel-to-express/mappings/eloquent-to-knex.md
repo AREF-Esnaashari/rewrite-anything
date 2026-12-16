@@ -7,7 +7,7 @@ evidence: examples/api-laravel-express/port/src/routes/articles.ts
 # Eloquent to Knex
 
 Models, relations and scopes become query-builder calls. Keep the schema first and the ORM second: when the
-Express service uses the same tables, `rwa parity api` can compare the database with one SQL text per table
+Express service uses the same tables, `rwa prove api` can compare the database with one SQL text per table
 and any difference is a behaviour difference, not a naming difference.
 
 | id | Laravel | Express (Knex, PostgreSQL) | Why |
@@ -27,4 +27,4 @@ and any difference is a behaviour difference, not a naming difference.
 
 Evidence: [migration](../../../examples/api-laravel-express/port/migrations/20260101000000_create_tables.ts),
 [queries](../../../examples/api-laravel-express/port/src/routes/articles.ts),
-[logical table mapping in the parity config](../../../examples/api-laravel-express/laravel-vs-express.api.json).
+[logical table mapping in the proof config](../../../examples/api-laravel-express/laravel-vs-express.api.json).

@@ -32,10 +32,10 @@ export function buildOutputs(root: string): Out {
           name: 'rewrite-anything',
           source: `./${PLUGIN}`,
           description:
-            'Skills and an MCP server for porting apps and backends with a parity proof: the rwa-loop skill plus one skill per migration pack.',
+            'Skills and an MCP server for porting apps and backends with a proof: the rwa-loop skill plus one skill per migration pack.',
           version: pkg.version,
           category: 'development',
-          keywords: ['migration', 'port', 'parity', 'rewrite', 'mcp'],
+          keywords: ['migration', 'port', 'proof', 'rewrite', 'mcp'],
         },
       ],
     }),
@@ -51,7 +51,7 @@ export function buildOutputs(root: string): Out {
       homepage: REPO,
       repository: REPO,
       license: 'MIT',
-      keywords: ['migration', 'port', 'parity', 'rewrite', 'mcp'],
+      keywords: ['migration', 'port', 'proof', 'rewrite', 'mcp'],
     }),
   );
   out.set(

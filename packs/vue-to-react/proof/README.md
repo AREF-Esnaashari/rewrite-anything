@@ -10,7 +10,7 @@ Experimental. One sample, one machine, measured 16 December 2026.
 - Viewports: phone 384 x 762 dp at 2.8125x (touch) and desktop 1280 x 900 at 1x.
 - 11 states: home, tag feed, article, profile, profile favourites, login, register, not found, home signed in, settings, editor.
 - Reproduce: [gate.sh](../examples/conduit/gate.sh) (build both, capture, judge, report), or the [web-proof workflow](../../../.github/workflows/web-proof.yml).
-- Raw reports: [results/](results): per viewport `structural.json`, `pixel.json` (budget = the noise floor of the original, 0 px), `pixel-tolerant.json` (default thresholds, for comparison) and `pixel-noise-original.json`; `parity-report.v0.json` is the two comparators folded into one report (`rwa web report`, 22 of 22 states pass, noise measured).
+- Raw reports: [results/](results): per viewport `structural.json`, `pixel.json` (budget = the noise floor of the original, 0 px), `pixel-tolerant.json` (default thresholds, for comparison) and `pixel-noise-original.json`; `proof-report.v0.json` is the two comparators folded into one report (`rwa web report`, 22 of 22 states pass, noise measured).
 
 ## Result (final run)
 
@@ -29,7 +29,7 @@ Four desktop captures (1280 x 900) used by the poster and the docs: `home` and `
 copies, not re-encoded, of `captures/{original,port}/desktop-1280/{original,port}-a/<state>.png` from the artifact
 `web-proof-vue-to-react-conduit` of the hosted web-proof run
 [49682185037](https://github.com/farisbasha/rewrite-anything/actions/runs/49682185037) on `main` (16 December 2026,
-22 of 22 states pass, results identical to `results/parity-report.v0.json`). The original and the port are
+22 of 22 states pass, results identical to `results/proof-report.v0.json`). The original and the port are
 byte-identical in both states.
 
 | File | sha256 |
