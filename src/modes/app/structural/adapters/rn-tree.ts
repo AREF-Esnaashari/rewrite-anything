@@ -23,12 +23,14 @@ export interface RnDumpSpan {
 }
 
 export interface RnDumpNode {
-  kind: 'text' | 'control' | 'image' | 'textbox';
+  kind: 'text' | 'control' | 'image' | 'textbox' | 'label';
   role: string;
   name: string;
   text: string;
   spans?: RnDumpSpan[];
   frame: { x: number; y: number; w: number; h: number };
+  /** Bounding box of the laid-out text lines (window dp), from `onTextLayout`. */
+  textRect?: { x: number; y: number; w: number; h: number };
   depth: number;
   interactive: boolean;
   disabled?: boolean;
@@ -139,9 +141,15 @@ export function rnTreeToTree(dump: RnDump, o: RnTreeOptions): ElementTree {
           }
         : {}),
       ...(spans?.length ? { spans } : {}),
+      ...(n.textRect && n.textRect.w > 0 && n.textRect.h > 0
+        ? { textRect: { x: n.textRect.x + ox, y: n.textRect.y + oy, w: n.textRect.w, h: n.textRect.h } }
+        : {}),
       kind: n.type,
     });
   }
+  // `lines` only when every text this source lists has its measured line box; otherwise the pair is measured as ink.
+  const texts = items.filter((i) => i.text && !i.interactive && i.role !== 'textbox');
+  const lines = texts.length > 0 && texts.every((i) => i.textRect);
   return {
     schema: TREE_SCHEMA,
     source: 'rn-tree',
@@ -149,7 +157,14 @@ export function rnTreeToTree(dump: RnDump, o: RnTreeOptions): ElementTree {
     contentTop: o.statusBarDp,
     contentBottom: o.screen.h / o.scale - o.navBarDp,
     items,
-    capabilities: { boxes: false, headings: true, textStyle: true, roleGroups: [], spans: true },
+    capabilities: {
+      boxes: false,
+      headings: true,
+      textStyle: true,
+      roleGroups: [],
+      spans: true,
+      ...(lines ? { textBox: 'lines' as const } : {}),
+    },
     meta: { producer: dump.producer, window: dump.window, ...(o.origin ? { origin: o.origin } : {}) },
   };
 }

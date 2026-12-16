@@ -61,11 +61,19 @@ export interface TreeItem {
   rect: Rect;
   /** Bounding box of the drawn ink (text only), measured from the screenshot. Set by `inkRects`. */
   ink?: Rect;
+  /** Bounding box of the text's line boxes as the layout engine placed them (see `capabilities.textBox`). */
+  textRect?: Rect;
   depth: number;
   interactive: boolean;
   disabled?: boolean;
   /** Inside an aria-hidden subtree: drawn, but not part of the accessibility tree. */
   hidden?: boolean;
+  /**
+   * Text or a control that the page draws so that no user can see it (screen-reader-only: clip, 1 px box, font-size 0,
+   * moved off screen) but assistive technology reads. It is not visible text: the comparator leaves it out of the text
+   * and control lists and checks it only against the accessibility labels of the other side.
+   */
+  visuallyHidden?: boolean;
   style?: ItemStyle;
   /**
    * The styled runs of this text, in order (inline elements on the web, nested `<Text>` in React Native).
@@ -118,6 +126,14 @@ export interface ElementTree {
     interactivity?: boolean;
     /** false = the source cannot report hints. */
     hints?: boolean;
+    /**
+     * What the source can say about where a text is. `lines` = every text item carries `textRect`, the bounding box of its
+     * laid-out line boxes (web: range rects of its own text, widened to the CSS line height; React Native: `onTextLayout`
+     * lines), so padding, container stretch and child controls do not count. When BOTH sides declare `lines` the comparator
+     * measures texts with `textRect` and declared colours and reads no screenshot for text. Absent (`uiautomator`: pixel-rounded
+     * layout frames): both sides are measured as drawn ink on the screenshot (`textBoxMode` in sample.ts).
+     */
+    textBox?: 'lines';
   };
   meta?: Record<string, unknown>;
 }

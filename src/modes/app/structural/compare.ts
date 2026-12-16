@@ -86,6 +86,11 @@ export interface CompareOptions {
   ignoreText?: string[];
   /** Skip colour checks (trees without pixel-sampled or CSS colours). */
   skipColors?: boolean;
+  /**
+   * How text frames are measured (`textBoxMode` in sample.ts). `lines`: the text's `textRect` (line boxes) is the frame.
+   * `ink`: the screenshot ink the caller put in `item.ink`. Default: `lines` when both trees declare `capabilities.textBox: 'lines'`.
+   */
+  textBox?: 'lines' | 'ink';
 }
 
 export interface Pair {
@@ -213,6 +218,7 @@ export function normalise(
   ignoreText: string[] = [],
   limitY?: number,
   foldSpans = false,
+  useLines = false,
 ): Norm[] {
   const { viewport } = tree;
   const texts: Norm[] = [];
@@ -223,6 +229,8 @@ export function normalise(
   for (const item of tree.items) {
     // Inline elements that a parent text already carries as spans are not separate texts when both sides have spans.
     if (foldSpans && item.spanOf) continue;
+    // Screen-reader-only content is not visible text: it is checked against accessibility labels (`labelFindings`).
+    if (item.visuallyHidden) continue;
     const r = item.rect;
     if (r.w <= 0 || r.h <= 0) continue;
     const cy = r.y + r.h / 2;
@@ -237,7 +245,8 @@ export function normalise(
     const name = normName(item.name);
     if ((text && matchesIgnore(text, ignoreText)) || (name && matchesIgnore(name, ignoreText))) continue;
     const rect = { x: r.x, y: r.y - tree.contentTop, w: r.w, h: r.h };
-    const ink = item.ink ? { ...item.ink, y: item.ink.y - tree.contentTop } : undefined;
+    const box = useLines ? item.textRect : item.ink;
+    const ink = box ? { ...box, y: box.y - tree.contentTop } : undefined;
     const mk = (kind: Norm['kind'], key: string, label: string): Norm => ({
       item,
       index: 0,
@@ -521,13 +530,59 @@ function cssHint(n: Norm, prop: 'fontSize'): string {
   return '';
 }
 
+/** Texts a tree draws for assistive technology only (sr-only, 1 px, clipped, font-size 0): what a user cannot see but a screen reader says. */
+export function hiddenLabels(tree: ElementTree, ignoreText: string[] = []): string[] {
+  const out: string[] = [];
+  for (const item of tree.items) {
+    if (!item.visuallyHidden) continue;
+    const t = normText(item.text || item.name);
+    if (!t || matchesIgnore(t, ignoreText) || out.includes(t)) continue;
+    out.push(t);
+  }
+  return out;
+}
+
+/** Every accessible name this tree gives (accessibilityLabel, aria-label, label text, button text) and its own screen-reader-only texts. */
+function accessibleNames(tree: ElementTree): Set<string> {
+  const names = new Set<string>();
+  for (const item of tree.items) {
+    const n = compact(normName(item.name));
+    if (n) names.add(n);
+    if (item.visuallyHidden) {
+      const t = compact(normText(item.text));
+      if (t) names.add(t);
+    }
+  }
+  return names;
+}
+
+/**
+ * Visually hidden labels of the original (sr-only text) must exist as an accessibility label (or hidden text) in the port.
+ * They are never compared with visible text, geometry or colour: nobody sees them.
+ */
+function labelFindings(ref: ElementTree, cand: ElementTree, ignoreText: string[]): Finding[] {
+  const have = accessibleNames(cand);
+  return hiddenLabels(ref, ignoreText)
+    .filter((t) => !have.has(compact(t)))
+    .map<Finding>((t) => ({
+      kind: 'missing',
+      severity: 'error',
+      message: `accessibility label ${q(t)} (visually hidden in the original) is not in the port`,
+      hint: `Add accessibilityLabel=${q(t)} to the control or view it names; the original hides this text from sight but a screen reader reads it. Do not render it as visible text.`,
+    }));
+}
+
 export function compareTrees(ref: ElementTree, cand: ElementTree, opts: CompareOptions = {}): CompareResult {
   const tol: Tolerances = { ...DEFAULT_TOLERANCES, ...opts.tolerances };
   // Compare what both sides show: the shorter of the two visible content heights.
   const limitY = Math.min(ref.contentBottom - ref.contentTop, cand.contentBottom - cand.contentTop);
   const foldSpans = spansCapable(ref) && spansCapable(cand);
-  let R = normalise(ref, opts.ignoreText, limitY, foldSpans);
-  let C = normalise(cand, opts.ignoreText, limitY, foldSpans);
+  const useLines =
+    (opts.textBox ??
+      (ref.capabilities?.textBox === 'lines' && cand.capabilities?.textBox === 'lines' ? 'lines' : 'ink')) ===
+    'lines';
+  let R = normalise(ref, opts.ignoreText, limitY, foldSpans, useLines);
+  let C = normalise(cand, opts.ignoreText, limitY, foldSpans, useLines);
   if (ref.capabilities?.boxes === false || cand.capabilities?.boxes === false) {
     R = R.filter((n) => n.kind !== 'box');
     C = C.filter((n) => n.kind !== 'box');
@@ -539,6 +594,7 @@ export function compareTrees(ref: ElementTree, cand: ElementTree, opts: CompareO
   const roles = roleModel(ref, cand);
   const limitedRoles = new Map<string, number>();
 
+  findings.push(...labelFindings(ref, cand, opts.ignoreText ?? []));
   for (const n of m.missing) {
     const what =
       n.kind === 'control'

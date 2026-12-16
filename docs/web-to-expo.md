@@ -65,6 +65,22 @@ text, shifted block, smaller control) catches every planted defect in every stat
 
 [mahito1594/todomvc-react-router-v7](https://github.com/mahito1594/todomvc-react-router-v7) (MIT, pinned at `ad10150536a148c17f18a13c3e603c545a2fa600`), ported with the pack to Expo ([todomvc-expo](../packs/react-web-to-expo/examples/todomvc-expo)), pre-registered ([PREREG](../packs/react-web-to-expo/proof/todomvc/PREREG.md), with the amendment that replaced the hangman sample), run once with the checker, adapter, driver and tolerances **unchanged**. Result: **0 of 4 states pass** (empty, todos, active, completed). Causes: a port defect (no top inset, every item about 23 dp too high), visually hidden labels that the web driver lists as texts, and text frames that are layout boxes in the in-app tree source but drawn ink on the web side, which fails `size` in all four states even with the offset removed (a checker change, not allowed in the run). The pre-registered criterion is not met, so the verdict is **NO-GO**; no claim is made and the pack stays experimental. Not measured: iOS, scrolling, adding, editing or deleting a todo, the router. Numbers and causes: [proof](../packs/react-web-to-expo/proof/todomvc/README.md).
 
+### How text frames are measured (since the fourth sample)
+
+The neutral tree can say where a text is (`textRect`, declared by `capabilities.textBox: 'lines'`): the bounding box of its laid-out
+line boxes, measured by each side's own text engine. The web driver takes the client rects of the element's own text (and the text of its
+inline children), widened to the CSS line height; the in-app React Native tree (`rwa-rn-tree`) takes the lines React Native reports through
+`onTextLayout` (a gate-only wrapper around `Text`, see docs/rn-tree.md) plus the padding and border of the Text. Padding, a container
+that stretches a Text to full width, or an input inside a `<label>` therefore do not count: a padded row is 384 x 59 in both
+layout trees but its text is 196 x 29 starting at x=60. When **both** sides declare `lines`, `rwa web compare` compares those boxes and
+keeps the declared colours (CSS colour, React Native style); the screenshot is then only read for painted boxes and controls. When one side
+cannot say it (`uiautomator`: pixel-rounded frames, Text stretched to its container), both sides are measured as drawn ink on the screenshot,
+as before. `--text-box lines|ink` forces one; the report names the mode per state.
+
+Text the page draws for screen readers only (`sr-only`, clipped, 1 px, `font-size: 0`, off screen) is marked `visuallyHidden` by the
+web driver. It is not visible text: the comparator leaves it out of texts and controls and requires its text to exist as an accessible
+name (`accessibilityLabel`) in the port (`missing` finding "accessibility label ..." with a fix).
+
 ## The pack
 
 [`packs/react-web-to-expo`](../packs/react-web-to-expo) holds the method for an agent, mappings from CSS and
