@@ -43,7 +43,7 @@ describe('mcp server', () => {
     else process.env.RWA_MCP_CLI = saved;
   });
 
-  it('initializes, negotiates the protocol version and lists the eleven tools', async () => {
+  it('initializes, negotiates the protocol version and lists the sixteen tools', async () => {
     const c = connect();
     const init = await c.request('initialize', {
       protocolVersion: '2025-06-18',
@@ -60,12 +60,17 @@ describe('mcp server', () => {
       'detect',
       'init_auto',
       'inventory',
+      'next_step',
       'pack_list',
       'pack_show',
       'parity_api',
       'parity_app',
       'plan',
+      'prove',
       'report_summary',
+      'rules_for',
+      'status',
+      'validate_artifact',
       'waivers_audit',
     ]);
     for (const t of (await c.request('tools/list')).result.tools) {
@@ -147,7 +152,7 @@ describe('mcp server', () => {
     const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'rwa-mcp-'));
     const c = connect(empty);
     const list = (await c.request('resources/list')).result.resources.map((r: any) => r.uri);
-    assert.deepEqual(list.sort(), ['rwa://packs', 'rwa://report/latest']);
+    assert.deepEqual(list.sort(), ['rwa://packs', 'rwa://report/latest', 'rwa://state']);
     const none = JSON.parse(
       (await c.request('resources/read', { uri: 'rwa://report/latest' })).result.contents[0].text,
     );
