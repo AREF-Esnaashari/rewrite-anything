@@ -1,4 +1,5 @@
 import { loadPackIndex, type PackIndexEntry } from '../packs/catalog.js';
+import { sh } from './lib.js';
 import type { DetectReport, Stack } from './types.js';
 
 /**
@@ -146,19 +147,26 @@ function targetsFor(s: Stack, packs: PackIndexEntry[]): PlanTarget[] {
   return out;
 }
 
-const at = (dir: string) => (dir === '.' ? '' : ` ${dir}`);
+const at = (dir: string) => (dir === '.' ? '' : ` ${sh(dir)}`);
 
-/** The exact commands for one stack and target, in order. */
-export function nextCommands(s: Stack, t: PlanTarget | undefined): string[] {
+/**
+ * The exact commands for one stack and target, in order. `root` is the scanned folder as the user should `cd` to it
+ * (relative to their current folder); every later command runs from there.
+ */
+export function nextCommands(s: Stack, t: PlanTarget | undefined, root = '.'): string[] {
   if (!t) return [];
-  const cmds = [`rwa init --auto${at(s.dir)} --to ${t.to}`];
+  const cmds = [
+    ...(root && root !== '.' ? [`cd ${sh(root)}`] : []),
+    `rwa init --auto${at(s.dir)} --to ${t.to}`,
+  ];
   if (t.pack)
     cmds.push(
       `# read the pack first: MCP tool pack_show ${t.pack.id} (or packs/${t.pack.id}/SKILL.md in a checkout)`,
     );
   if (t.mode === 'app') {
     cmds.push('rwa doctor');
-    if (s.frameworkId === 'react-native-expo') cmds.push(`rwa inventory${at(s.dir) || ' .'}`);
+    if (s.frameworkId === 'react-native-expo')
+      cmds.push(`rwa inventory${at(s.dir) || ' .'} --out .rewrite-anything`);
     cmds.push('rwa parity <screen>   (one screen at a time; rwa parity --all when every screen is ported)');
   } else if (t.mode === 'api') {
     cmds.push('rwa parity api --plan', 'rwa parity api');
@@ -178,7 +186,10 @@ export function nextCommands(s: Stack, t: PlanTarget | undefined): string[] {
   return cmds;
 }
 
-export function buildPlan(r: DetectReport, o: { to?: string; packs?: PackIndexEntry[] } = {}): DetectPlan {
+export function buildPlan(
+  r: DetectReport,
+  o: { to?: string; packs?: PackIndexEntry[]; root?: string } = {},
+): DetectPlan {
   const packs = o.packs ?? loadPackIndex();
   const stacks: StackPlan[] = r.stacks.map((s) => {
     const targets = targetsFor(s, packs);
@@ -202,7 +213,7 @@ export function buildPlan(r: DetectReport, o: { to?: string; packs?: PackIndexEn
       frameworkId: s.frameworkId,
       kind: s.kind,
       targets,
-      next: nextCommands(s, chosen),
+      next: nextCommands(s, chosen, o.root),
       notes,
     };
   });
@@ -212,7 +223,7 @@ export function buildPlan(r: DetectReport, o: { to?: string; packs?: PackIndexEn
       ? [
           `${actionable.length} projects can be rewritten: pick one and run its first command (rwa init --auto <dir> --to <target>)`,
         ]
-      : actionable[0].next.slice(0, 1)
+      : actionable[0].next.slice(0, o.root && o.root !== '.' ? 2 : 1)
     : ['nothing to rewrite here: point rwa detect at an app or a backend'];
   return { stacks, next };
 }

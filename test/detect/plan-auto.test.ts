@@ -61,6 +61,16 @@ describe('plan', () => {
     assert.match(q.notes.join(' '), /--to swiftui is not a target/);
   });
 
+  it('a scanned folder other than the current one starts the commands with cd', () => {
+    const p = buildPlan(detectStacks(fx('flask')), { to: 'fastapi', root: 'path/to/my repo' }).stacks[0];
+    assert.deepEqual(p.next.slice(0, 2), ["cd 'path/to/my repo'", 'rwa init --auto --to fastapi']);
+    const r = spawnSync(process.execPath, [cli, 'detect', path.relative(repo, fx('flask')), '--json'], {
+      cwd: repo,
+      encoding: 'utf8',
+    });
+    assert.equal(JSON.parse(r.stdout).plan.stacks[0].next[0], `cd ${path.relative(repo, fx('flask'))}`);
+  });
+
   it('monorepo: one plan per app, commands carry the folder', () => {
     const plan = buildPlan(detectStacks(fx('monorepo-turbo')));
     assert.equal(
@@ -106,7 +116,20 @@ describe('rwa init --auto', () => {
     const cfg = parseApiConfig(raw.api, d, {});
     assert.equal(cfg.old.baseUrl, 'http://127.0.0.1:8000');
     assert.equal(cfg.new.baseUrl, 'http://127.0.0.1:8001');
-    assert.equal(cfg.old.reset, 'php artisan migrate:fresh --seed --force');
+    assert.equal(cfg.old.reset, 'php artisan migrate:fresh --seed');
+    assert.ok(
+      r.hints.some((h) => /ERASES the database/.test(h)),
+      'the reset warning is shown',
+    );
+    const plan = spawnSync(
+      process.execPath,
+      [cli, 'parity', 'api', '--plan', '--config', 'rewrite-anything.config.json'],
+      {
+        cwd: d,
+        encoding: 'utf8',
+      },
+    );
+    assert.equal(plan.status, 0, `rwa parity api --plan on the generated config: ${plan.stderr}`);
     assert.deepEqual(Object.keys(cfg.db?.logical ?? {}), ['users']);
     assert.equal(cfg.db?.old.connection.kind, 'mysql');
     const text = fs.readFileSync(path.join(d, 'rewrite-anything.config.json'), 'utf8');
@@ -206,6 +229,63 @@ describe('rwa init --auto', () => {
         c.on('error', () => res(false));
       });
     assert.equal(await answers(), false, 'the server still runs after stop returned');
+  });
+
+  it('Next.js API routes become an OpenAPI corpus that rwa parity api --plan replays', () => {
+    const d = copy('nextjs');
+    const r = initAuto({ root: d, to: 'express' });
+    assert.equal(r.mode, 'api');
+    const raw = readJson(path.join(d, 'rewrite-anything.config.json'));
+    assert.deepEqual(raw.api.corpus, [
+      { kind: 'openapi', path: '.rewrite-anything/openapi.from-routes.json' },
+    ]);
+    const plan = spawnSync(
+      process.execPath,
+      [cli, 'parity', 'api', '--plan', '--json', '--config', 'rewrite-anything.config.json'],
+      { cwd: d, encoding: 'utf8' },
+    );
+    assert.equal(plan.status, 0, plan.stderr);
+    assert.equal(JSON.parse(plan.stdout).requests, 1, 'the one Next.js API route is the corpus');
+  });
+
+  it('web flows load through the real web flow reader (routes read from the router)', async () => {
+    const { loadFlow } = await import('../../src/modes/app/drivers/web/flow.js');
+    const d = copy('nextjs');
+    fs.mkdirSync(path.join(d, 'app/about'), { recursive: true });
+    fs.writeFileSync(path.join(d, 'app/about/page.tsx'), 'export default function A() { return null; }\n');
+    const r = initAuto({ root: d, to: 'react' });
+    assert.equal(r.mode, 'web');
+    const flow = loadFlow(path.join(d, 'rewrite-anything.flow.json'));
+    assert.deepEqual(
+      flow.states.map((s) => s.name),
+      ['home', 'about'],
+    );
+    const v = copy('vue');
+    initAuto({ root: v, to: 'react' });
+    assert.equal(loadFlow(path.join(v, 'rewrite-anything.flow.json')).states.length, 1);
+  });
+
+  it('monorepo: an api part and an app part share one config; a second api stack is refused', () => {
+    const d = copy('monorepo-turbo');
+    initAuto({ root: d, stack: 'apps/api', to: 'express' });
+    const r = initAuto({ root: d, stack: 'apps/mobile', to: 'swiftui' });
+    assert.equal(r.actions[0].kind, 'updated');
+    const raw = readJson(path.join(d, 'rewrite-anything.config.json'));
+    assert.deepEqual(
+      raw._generated.parts.map((x: { stack: string; mode: string }) => `${x.stack}:${x.mode}`),
+      ['apps/api:api', 'apps/mobile:app'],
+    );
+    assert.equal(parseApiConfig(raw.api, d, {}).old.name, 'nestjs');
+    assert.ok(parseConfig(raw, d).screens.length >= 1);
+    assert.equal(initAuto({ root: d, stack: 'apps/api', to: 'express' }).actions[0].kind, 'unchanged');
+    fs.mkdirSync(path.join(d, 'apps/worker'));
+    fs.writeFileSync(
+      path.join(d, 'apps/worker/package.json'),
+      JSON.stringify({ dependencies: { fastify: '5.0.0' } }),
+    );
+    const clash = initAuto({ root: d, stack: 'apps/worker', to: 'express' });
+    assert.equal(clash.actions[0].kind, 'skipped');
+    assert.match(clash.actions[0].note ?? '', /already set up for apps\/api/);
   });
 
   it('CLI: --json, and exit 1 with only agent files when nothing is found', () => {
