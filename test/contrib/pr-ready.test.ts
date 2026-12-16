@@ -11,6 +11,7 @@ import { buildOutputs } from '../../src/agents/sync.js';
 import { COMMANDS } from '../../src/commands/index.js';
 import { prReadiness } from '../../src/core/contrib/ready.js';
 import { classify, loadTypes, matchGlobs, validateTypes } from '../../src/core/contrib/types.js';
+import { LEGACY_NAME_RE } from '../../src/core/legacy-names.js';
 
 // test files run from dist/test/contrib: the repository is three levels up
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
@@ -127,11 +128,11 @@ test('generated AGENTS.md: under 80 lines, no pre-rename names, kernel and every
   const out = buildOutputs(root);
   const agents = out.get('AGENTS.md') as string;
   assert.ok(agents.split('\n').length < 80);
-  assert.doesNotMatch(agents, /native-?any|nativeany|NATIVEANY|na-out/i);
+  assert.doesNotMatch(agents, LEGACY_NAME_RE);
   assert.match(agents, /C11 /);
   for (const t of types.types) assert.ok(agents.includes(`\`${t.id}\``), t.id);
   for (const f of ['CLAUDE.md', '.cursor/rules/contributing.mdc', '.github/copilot-instructions.md'])
-    assert.doesNotMatch(out.get(f) as string, /native-?any|nativeany/i, f);
+    assert.doesNotMatch(out.get(f) as string, LEGACY_NAME_RE, f);
   assert.match(out.get('CLAUDE.md') as string, /^@AGENTS\.md$/m);
 });
 
