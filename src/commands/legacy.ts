@@ -34,6 +34,7 @@ import { shutdown } from '../modes/app/drivers/ios/simctl.js';
 import { applyNoiseFloor, noiseFloorForReport, readNoiseFloor } from '../modes/app/noise.js';
 import { noiseFloorAndroid } from '../modes/app/noise-android.js';
 import { noiseFloorCommand } from '../modes/app/noise-cmd.js';
+import { findFlutterProject, inventoryFlutter } from '../modes/app/profiles/flutter/inventory/cmd.js';
 import { renderMarkdown } from '../modes/app/profiles/rn-expo/inventory/render.js';
 import { scanProject, starterConfig } from '../modes/app/profiles/rn-expo/inventory/scan.js';
 import {
@@ -119,6 +120,11 @@ async function cmdDoctor(values: Values, _rest: string[]): Promise<number> {
 
 async function cmdInventory(values: Values, rest: string[]): Promise<number> {
   const asked = path.resolve(rest[0] ?? '.');
+  const flutterDir = findFlutterProject(asked);
+  if (flutterDir) {
+    inventoryFlutter(flutterDir, { out: values.out, init: values.init, json: values.json });
+    return 0;
+  }
   const picked = pickStack(asked, (s) => s.frameworkId === 'react-native-expo');
   if (!picked.dir) {
     console.error(

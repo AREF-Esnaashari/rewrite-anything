@@ -40,7 +40,7 @@ report are dp. `native.routeMode: "launch-arg"` starts the native app with
 `am start -n <package>/<launcher> --es RwaRoute <route>`; `"deeplink"` uses
 `am start -a VIEW -d <scheme>://<route> <package>`. The original app always opens through its deep link.
 `seed` runs once per session with `RWA_SERIAL`, `RWA_ORIGINAL_PKG` and `RWA_NATIVE_PKG`;
-app data is reachable through `adb shell run-as` only if the APKs are debuggable.
+app data is reachable through `adb shell run-as` only if the APKs are debuggable. On slow devices and emulators set `launchWaitMs` (default 800) so lists that load after the first paint are on screen before the first capture; the hosted emulator workflow uses 6000. An emulator's status bar can be taller than the insets report (Pixel 6: 48 dp), so set `statusBarPt` for it.
 
 ## What the driver does
 
@@ -59,6 +59,13 @@ joins its child texts with ", "; give the Compose clickable the same `contentDes
 under a transparent-modal page is dropped when an earlier (front-most) full-screen sibling covers it
 (heuristic, seen on react-native-screens only). The system bars are not in the One UI dump: their heights come
 from `dumpsys window`.
+
+## Emulator and CI
+
+The same driver runs on an Android emulator. `.github/workflows/android-proof.yml` boots an API 34 x86_64 emulator on a hosted runner, builds
+the apps for x86_64, runs `rwa prove` and uploads the board and report ([docs/ci.md](ci.md#reproducing-an-android-proof-on-a-hosted-emulator)).
+Set `ANDROID_SERIAL=emulator-5554` (or `"device": "emulator-5554"`) to run it on a local emulator. Emulator numbers and physical-device numbers are kept
+apart. Flutter apps: [docs/flutter.md](flutter.md).
 
 ## Porting tip: layout and text helpers
 
