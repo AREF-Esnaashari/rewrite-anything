@@ -5,11 +5,17 @@ import { VERSION } from '../../cli-help.js';
 import { c, info } from '../../core/util/log.js';
 import { PROFILES } from './drivers/web/capture.js';
 import { captureFlow, loadFlow } from './drivers/web/flow.js';
-import { type CompareResult, compareTrees, DEFAULT_TOLERANCES } from './structural/compare.js';
+import { type CompareResult, compareTrees, toleranceFloor } from './structural/compare.js';
 import { deriveTolerances, measureNoise } from './structural/noise.js';
 import { inkRects, sampleStyles, type TextBoxMode, textBoxMode } from './structural/sample.js';
 import type { ElementTree } from './structural/types.js';
-import { loadBudgetOverride, measurePixelNoise, type PixelBudget, resolvePixelBudget } from './web-budget.js';
+import {
+  loadBudgetOverride,
+  measurePixelNoise,
+  measurePixelNoiseLocal,
+  type PixelBudget,
+  resolvePixelBudget,
+} from './web-budget.js';
 import { comparePixelState } from './web-pixel.js';
 import { buildWebParityReport } from './web-report.js';
 
@@ -221,7 +227,10 @@ async function compareCommand([refDir, candDir]: string[], flags: CompareFlags):
       noise.push(measureNoise(p.a, p.b, { ignoreText: flags.ignore, textBox: p.mode }));
     }
   }
-  const tolerances = noise.length ? deriveTolerances(noise) : DEFAULT_TOLERANCES;
+  // The floor depends on the pair: two web trees from one browser have no platform difference to allow for (compare.ts).
+  const first = loadPair(refDir, candDir, names[0], override);
+  const floor = toleranceFloor(first.a, first.b);
+  const tolerances = noise.length ? deriveTolerances(noise, floor) : floor;
   const results: Record<string, CompareResult> = {};
   const modes: Record<string, TextBoxMode> = {};
   for (const n of names) {
@@ -290,10 +299,12 @@ function pixelCommand(
   let budget: PixelBudget;
   try {
     const noiseDiffPx: number[] = [];
+    const noiseLocalInkMatch: number[] = [];
     for (const spec of flags.noise ?? []) {
       const [a, b] = spec.split(',');
       if (!a || !b) throw new Error('--noise takes two folders joined by a comma: --noise <dirA>,<dirB>');
       noiseDiffPx.push(...measurePixelNoise(a, b, device));
+      noiseLocalInkMatch.push(...measurePixelNoiseLocal(a, b, device));
     }
     const override =
       flags['max-diff-px'] !== undefined
@@ -301,7 +312,7 @@ function pixelCommand(
         : flags.config
           ? loadBudgetOverride(flags.config)
           : undefined;
-    budget = resolvePixelBudget({ noiseDiffPx, override, tolerant: flags.tolerant });
+    budget = resolvePixelBudget({ noiseDiffPx, noiseLocalInkMatch, override, tolerant: flags.tolerant });
   } catch (e) {
     console.error(e instanceof Error ? e.message : String(e));
     return 2;
@@ -318,6 +329,7 @@ function pixelCommand(
       comparePixelState(path.join(refDir, `${n}.png`), path.join(candDir, `${n}.png`), {
         device,
         maxDiffPx: budget.maxDiffPx,
+        localInkMatch: budget.localInkMatch,
         diffOut: flags['diff-dir'] ? path.join(flags['diff-dir'], `${n}.diff.png`) : undefined,
       }),
     ]),
