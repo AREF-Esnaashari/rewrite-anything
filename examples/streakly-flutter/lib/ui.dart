@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -10,17 +11,20 @@ import 'theme.dart';
 
 const platform = MethodChannel('dev.rewriteanything/platform');
 
-/// Android's own line box for a font size and weight (`Paint.fontMetricsInt`), asked once per style over a platform
-/// channel. React Native lays text out in that box; Flutter uses the font's ascent and descent, which differ by a few
-/// pixels. Until the answer arrives (one frame) text uses Flutter's natural box and the tree rebuilds once.
+/// The box React Native gives one line of text, asked from Android itself: `android.text.StaticLayout` with RN's
+/// settings and `CustomLineHeightSpan` (see `textBox` in MainActivity.kt) returns the line height and the baseline in px.
+/// Flutter uses the font's ascent and descent, which differ by a few pixels, and it does not know the fallback fonts of
+/// emoji and symbols. The box of a plain string only depends on the font size, weight and `lineHeight`, so Latin text
+/// asks once per style with a probe string; a string with emoji or symbols asks with itself. Until the answer arrives
+/// (one frame) text uses Flutter's natural box and rebuilds when it does (`version`).
 class RNMetrics {
-  static final _cache = <(int, int), List<int>>{};
-  static final _pending = <(int, int)>{};
+  static final _cache = <(String, int, int, int), List<int>>{};
+  static final _pending = <(String, int, int, int)>{};
   static final version = ValueNotifier<int>(0);
 
-  /// [top, ascent, descent, bottom] in px, or null while the platform has not answered yet.
-  static List<int>? lookup(int sizePx, int weight) {
-    final k = (sizePx, weight);
+  /// [height, baseline] in px, or null while the platform has not answered yet.
+  static List<int>? lookup(String probe, int sizePx, int weight, int lineHeightPx) {
+    final k = (probe, sizePx, weight, lineHeightPx);
     final v = _cache[k];
     if (v == null && _pending.add(k)) {
       _fetch(k);
@@ -28,10 +32,15 @@ class RNMetrics {
     return v;
   }
 
-  static Future<void> _fetch((int, int) k) async {
+  static Future<void> _fetch((String, int, int, int) k) async {
     try {
-      final r = await platform.invokeListMethod<int>('metrics', {'sizePx': k.$1.toDouble(), 'weight': k.$2});
-      if (r != null && r.length == 4) {
+      final r = await platform.invokeListMethod<int>('textBox', {
+        'text': k.$1,
+        'sizePx': k.$2.toDouble(),
+        'weight': k.$3,
+        'lineHeightPx': k.$4.toDouble(),
+      });
+      if (r != null && r.length == 2) {
         _cache[k] = r;
         version.value++;
       }
@@ -42,7 +51,7 @@ class RNMetrics {
 
   static Future<void> preload(double dpr) async {
     await Future.wait([
-      for (final t in Ty.all) _fetch(((t.size * dpr).ceil(), t.weight)),
+      for (final t in Ty.all) _fetch(('A', (t.size * dpr).ceil(), t.weight, 0)),
     ]);
   }
 }
@@ -87,15 +96,18 @@ class Txt extends StatelessWidget {
   final int? weight;
   final bool? upper;
 
+  // A `const Txt` is never rebuilt by its parents: listen for the platform's answers itself.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      ValueListenableBuilder<int>(valueListenable: RNMetrics.version, builder: (context, _, _) => _build(context));
+
+  Widget _build(BuildContext context) {
     final dpr = MediaQuery.devicePixelRatioOf(context);
     final scaler = MediaQuery.textScalerOf(context);
     final w = weight ?? variant.weight;
     // RN rounds the font size up to a whole pixel (ReactBaseTextShadowNode: ceil(toPixelFromSP)).
     final sizePx = (scaler.scale(size ?? variant.size) * dpr).ceil();
     final fs = sizePx / dpr;
-    final m = RNMetrics.lookup(sizePx, w);
     final fw = FontWeight.values[(w ~/ 100) - 1];
     final base = TextStyle(
       color: color ?? pal(context).text,
@@ -117,34 +129,25 @@ class Txt extends StatelessWidget {
           overflow: maxLines == null ? TextOverflow.clip : TextOverflow.ellipsis,
           textScaler: TextScaler.noScaling,
           textHeightBehavior: const TextHeightBehavior(),
+          // a fixed line box, whatever fallback font a glyph comes from (RN's CustomLineHeightSpan does the same)
+          strutStyle: s.height == null
+              ? null
+              : StrutStyle(
+                  fontSize: s.fontSize,
+                  fontWeight: s.fontWeight,
+                  height: s.height,
+                  leadingDistribution: TextLeadingDistribution.even,
+                  forceStrutHeight: true,
+                ),
         );
-    if (m == null) return label(base);
-    final top = m[0], ascent = m[1], descent = m[2], bottom = m[3];
-    // Emoji and symbol glyphs come from fallback fonts whose metrics grow the line (RN does the same):
-    // keep the natural line, but never shorter than the font's RN line box.
-    final natural = lineHeight == null && text.runes.any((r) => r > 0x2000);
-    final int box;
-    final int baseline; // px from the top of the line box to the baseline, as RN (CustomLineHeightSpan) places it
-    if (lineHeight != null) {
-      box = (lineHeight! * dpr).ceil();
-      if (descent > box) {
-        baseline = box - descent;
-      } else if (-ascent + descent > box) {
-        baseline = box - descent;
-      } else if (-top + bottom > box) {
-        baseline = -ascent;
-      } else if (-top + descent > box) {
-        baseline = box - bottom;
-      } else {
-        baseline = -top + ((box - (bottom - top)) / 2).ceil();
-      }
-    } else {
-      box = bottom - top;
-      baseline = -top;
-    }
-    if (natural) {
-      return ConstrainedBox(constraints: BoxConstraints(minHeight: box / dpr), child: label(base));
-    }
+    // Emoji and symbol glyphs come from fallback fonts whose metrics grow the line (RN does the same): measure the
+    // string itself; plain text only depends on size, weight and lineHeight.
+    final symbols = text.runes.any((r) => r > 0x2000);
+    final lineHeightPx = lineHeight == null ? 0 : (lineHeight! * dpr).ceil();
+    final t = RNMetrics.lookup(symbols ? shown : 'A', sizePx, w, lineHeightPx);
+    if (t == null) return _leaf(shown, label(base));
+    final box = t[0]; // px
+    final baseline = t[1]; // px from the top of the line box to the baseline, as RN places it
     final (a, d) = _natural(fs, w);
     final styled = base.copyWith(height: (box / dpr) / fs, leadingDistribution: TextLeadingDistribution.even);
     // Flutter puts the baseline at (box - (a + d)) / 2 + a; RN wants `baseline`: shift the paint, not the layout.
@@ -155,7 +158,39 @@ class Txt extends StatelessWidget {
       debugPrint('RWA_NONFINITE text="$text" fs=$fs box=$box baseline=$baseline a=$a d=$d dpr=$dpr');
       shift = 0;
     }
-    return Transform.translate(offset: Offset(0, shift), child: label(styled));
+    return _leaf(shown, Transform.translate(offset: Offset(0, shift), child: Snapped(child: label(styled))));
+  }
+
+  /// One accessibility element per text, framed like the RN Text view (outside the paint shift).
+  Widget _leaf(String shown, Widget child) =>
+      Semantics(container: true, label: shown, excludeSemantics: true, child: child);
+}
+
+/// Paints its child with its origin moved to a whole device pixel. Yoga rounds every box to the pixel grid; Flutter lays
+/// out in fractional dp, and text drawn at a fractional pixel is rasterised differently from RN's. Layout and semantics
+/// bounds keep their fractional values: only the paint moves (half a pixel at most).
+class Snapped extends SingleChildRenderObjectWidget {
+  const Snapped({super.key, super.child});
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderSnapped(MediaQuery.devicePixelRatioOf(context));
+  @override
+  void updateRenderObject(BuildContext context, _RenderSnapped renderObject) =>
+      renderObject.dpr = MediaQuery.devicePixelRatioOf(context);
+}
+
+class _RenderSnapped extends RenderProxyBox {
+  _RenderSnapped(this.dpr);
+  double dpr;
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final c = child;
+    if (c == null) return;
+    // global coordinates are logical px, or device px when the root transform is included: normalise either way
+    final t = getTransformTo(null);
+    final g = MatrixUtils.transformPoint(t, Offset.zero);
+    final px = g * (dpr / t.getMaxScaleOnAxis());
+    final adj = Offset(px.dx.roundToDouble() - px.dx, px.dy.roundToDouble() - px.dy) / dpr;
+    context.paintChild(c, offset + adj);
   }
 }
 
@@ -245,7 +280,7 @@ class IconBubble extends StatelessWidget {
 Widget tap(Widget child, {VoidCallback? onTap, String? label, bool enabled = true}) {
   final g = GestureDetector(behavior: HitTestBehavior.opaque, onTap: enabled ? onTap : null, child: child);
   if (label == null) return g;
-  return Semantics(container: true, button: onTap != null && enabled, label: label, excludeSemantics: true, child: g);
+  return Semantics(container: true, button: onTap != null && enabled, label: label, child: g);
 }
 
 Widget semanticLabel(String label, Widget child) =>
@@ -446,15 +481,16 @@ class RNSwitch extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => onChange(!checked),
+        // SwitchCompat is 46.5 dp wide; its height never decides the row (the text beside it is taller)
         child: SizedBox(
-          width: 40,
-          height: 24,
+          width: 46.5,
+          height: 31,
           child: Stack(alignment: Alignment.center, children: [
             Container(
               width: 36,
               height: 14,
               decoration: BoxDecoration(
-                color: checked ? withAlpha(trackColor, 0.3) : const Color(0x17000000),
+                color: checked ? withAlpha(trackColor, 0.5) : const Color(0x4D000000),
                 borderRadius: BorderRadius.circular(7),
               ),
             ),
