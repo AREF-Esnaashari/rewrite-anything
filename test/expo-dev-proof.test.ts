@@ -87,6 +87,22 @@ describe('hosted emulator workflow for Expo dev-bundle ports', () => {
     assert.ok(samples.length >= 1);
   });
 
+  it('reads an object of ci.json as JSON (fieldNames is parsed again by the capture script)', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rwa-ci-'));
+    const cfg = path.join(dir, 'ci.json');
+    fs.writeFileSync(
+      cfg,
+      JSON.stringify({ port: 'p', fieldNames: { "input[placeholder='a b']": 'Name *' } }),
+    );
+    const script = fs.readFileSync(path.join(repo, 'scripts/expo-dev-proof.sh'), 'utf8');
+    const fn = /^cfg\(\) .*$/m.exec(script)?.[0];
+    const value = (key: string) =>
+      execFileSync('bash', ['-c', `${fn}\nCFG="$1"; cfg "$2"`, 'x', cfg, key], { encoding: 'utf8' }).trim();
+    assert.deepEqual(JSON.parse(value('fieldNames')), { "input[placeholder='a b']": 'Name *' });
+    assert.equal(value('port'), 'p');
+    assert.equal(value('nothing.here'), '');
+  });
+
   it('pins the judge to one commit: all but the port and the sample come from it, and it says so (judge.json)', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rwa-judge-'));
     const git = (...a: string[]) => execFileSync('git', a, { cwd: dir, encoding: 'utf8' }).trim();
