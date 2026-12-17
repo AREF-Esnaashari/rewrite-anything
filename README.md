@@ -11,7 +11,7 @@
 deterministic judge that decides when a step is done.</p>
 
 <p align="center">
-  <img src="brand/posters/overview.png" alt="Verified migrations by kind, each with its result from the proof ledger: web frontend, backend and API, other backend languages, mobile, and full-stack and CMS packs in progress" width="100%">
+  <a href="packs/react-vite-to-nextjs/examples/tennis-shop"><img src="brand/posters/hero/web.png" alt="An online tennis shop rewritten from React (Vite) to Next.js: the product page, left half from the original and right half from the port, with no visible seam. 34 of 34 page states match, 0 px different on every one." width="100%"></a>
 </p>
 
 > **Pre-release, not announced yet.** App mode (iOS, Android, web), API mode, upgrade checks and RewriteBench are
@@ -150,7 +150,7 @@ is in the [proof ledger](docs/proof-ledger.md). This table is generated from the
 | [Django to FastAPI](packs/django-to-fastapi) | api | verified | 2026-12-16 | [report](examples/api-django-to-fastapi/results/proof-report.v0.json), [proof run](https://github.com/farisbasha/rewrite-anything/actions/runs/49886609476) | none |
 | [React Native / Expo to Jetpack Compose](packs/expo-to-compose) | app | verified | 2026-12-16 | [report](packs/expo-to-compose/proof/proof-report.v0.json), [proof run](https://github.com/farisbasha/rewrite-anything/actions/runs/49827054399) | Android ✓ |
 | [React Native / Expo to SwiftUI](packs/expo-to-swiftui) | app | verified | 2026-12-17 | [report](examples/streakly-swiftui/proof/proof-report.v0.json), [proof run](https://github.com/farisbasha/rewrite-anything/actions/runs/50005872605) | hosted macOS simulator, run as the runner user; iOS ✓ |
-| [Express to Axum (Rust)](packs/express-to-axum) | api | verified | 2026-12-17 | [report](examples/api-express-to-axum/results/proof-report.v0.json), [proof run](https://github.com/farisbasha/rewrite-anything/actions/runs/49983951559) | the port folder changed after the proof |
+| [Express to Axum (Rust)](packs/express-to-axum) | api | verified | 2026-12-17 | [report](examples/api-express-to-axum/results/proof-report.v0.json), [proof run](https://github.com/farisbasha/rewrite-anything/actions/runs/50006976201) | none |
 | [Express to Fastify](packs/express-to-fastify) | api | verified | 2026-12-16 | [report](examples/api-express-to-fastify/results/proof-report.v0.json), [proof run](https://github.com/farisbasha/rewrite-anything/actions/runs/49856817020) | none |
 | [Express to Go](packs/express-to-go) | api | verified | 2026-12-17 | [report](examples/api-express-to-go/results/proof-report.v0.json), [proof run](https://github.com/farisbasha/rewrite-anything/actions/runs/50005395884) | none |
 | [Express to Hono](packs/express-to-hono) | api | verified | 2026-12-16 | [report](examples/api-express-to-hono/results/proof-report.v0.json), [proof run](https://github.com/farisbasha/rewrite-anything/actions/runs/49856817020) | none |
@@ -181,6 +181,14 @@ or with `rwa wanted`; `rwa new pack <id>` starts a pack from its entry. None of 
 ## Proof, by kind of migration
 
 Every number is read from the proof ledger (`brand/posters/facts.json`, checked against the ledger in CI), not typed.
+
+<p align="center">
+  <a href="examples/driftnote-swiftui"><img src="brand/posters/hero/mobile.png" alt="Driftnote, an Expo application, and its SwiftUI rewrite side by side on an iPhone 16 simulator: the same notes screen. 7 of 7 screens match." width="100%"></a>
+</p>
+
+<p align="center">
+  <img src="brand/posters/overview.png" alt="Verified migrations by kind, each with its result from the proof ledger: web frontend, backend and API, other backend languages, Rust and Go, mobile, and full-stack and CMS packs in progress" width="100%">
+</p>
 
 <table>
 <tr>
