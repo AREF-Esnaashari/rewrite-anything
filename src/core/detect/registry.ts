@@ -18,6 +18,7 @@ import { gin } from './detectors/gin.js';
 import { go } from './detectors/go.js';
 import { hono } from './detectors/hono.js';
 import { jetpackCompose } from './detectors/jetpack-compose.js';
+import { jquery } from './detectors/jquery.js';
 import { koa } from './detectors/koa.js';
 import { laravel } from './detectors/laravel.js';
 import { nestjs } from './detectors/nestjs.js';
@@ -84,6 +85,7 @@ for (const d of [
   axum,
   actixWeb,
   // generic fallbacks
+  jquery,
   node,
   python,
   php,
