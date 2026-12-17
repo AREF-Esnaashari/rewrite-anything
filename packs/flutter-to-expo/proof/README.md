@@ -1,11 +1,28 @@
 # Proof
 
-There is no proof for this pack yet. What exists:
+[`proof-report.v0.json`](proof-report.v0.json) (schema v0) is the proof report of the Streaks port from Flutter to Expo
+([`examples/streaks-expo`](../../../examples/streaks-expo)), produced by the hosted workflow
+[`android-proof.yml`](../../../.github/workflows/android-proof.yml): GitHub run 49947326749 (`ubuntu-latest`, Android emulator
+API 34 `google_apis` x86_64, profile `pixel_6`, light, Flutter 3.50.3, Expo SDK 58). Original: `lenivalestevao/flutter-habit-tracker`
+at `1a7bcfa`, built in the job from `examples/streaks-expo/original/` (three behaviour-preserving patches, listed in its `MAPPING.md`).
+The full-size captures are committed in `examples/streaks-expo/proof/captures` and re-judged by `scripts/trust/check-captures.mjs`.
 
-- The Flutter profile (inventory, assess, build) is covered by fixtures and tests in the repository
-  (`test/profile-flutter.test.ts`).
-- The checking loop with a Flutter app on the device is exercised in the other direction: Streakly, Expo to Flutter
-  ([`expo-to-flutter/proof`](../../expo-to-flutter/proof/README.md)).
+**This is an emulator capture, not a phone.** Numbers are never mixed with physical-device numbers.
 
-The first real Flutter-to-Expo port should record its proof report here and link it from `pack.yaml` (`proof.report`).
-The pack stays `experimental` until then, and after that until the proof is reproduced in CI.
+| Screen | Verdict | Ink match | Frames matched / missing | Worst frame offset | Noise floor (original vs itself) |
+|---|---|---|---|---|---|
+| today | pass | 99.26 % | 17 / 0 | 0.0 dp | 100 %, 0 px² cluster |
+| stats | pass | 99.08 % | 8 / 0 | 0.0 dp | 100 %, 0 px² cluster |
+| habit | pass | 99.06 % | 8 / 0 | 0.0 dp | 100 %, 0 px² cluster |
+| new (bottom sheet) | pass | 99.21 % | 23 / 0 | 0.0 dp | 99.97 %, 70 px² cluster (the blinking caret) |
+
+**4 of 4 screens pass (the line is 98.5 % ink).** The pack stays `experimental` (one application, no ledger run yet).
+Two honest limits: the proof build of the port does not show the soft keyboard on focus (the Flutter original shows none on the
+emulator, see `mappings/measured-on-emulator.md` rule 10), and some residual text offsets of 1 to 2 px are hand-measured nudges with no
+known cause (listed in `examples/streaks-expo/MAPPING.md`).
+
+History: first run failed every screen (ink 71 to 86 %). What moved the numbers: the black strip under the app on Android 14 and older,
+exact fractional text boxes, the strikethrough, the fitted FAB shadow, the Yoga rounding rule (`src/fx.ts`), and a measured rebuild of the
+New habit sheet (first draft ink 9.8 %). Rules: [`mappings/measured-on-emulator.md`](../mappings/measured-on-emulator.md).
+
+Reproduce: the command in [`examples/streaks-expo/MAPPING.md`](../../../examples/streaks-expo/MAPPING.md) (also run with `screens` empty for all four).
