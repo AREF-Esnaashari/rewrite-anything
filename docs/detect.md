@@ -245,6 +245,8 @@ and manifests, not the code).
 | `flask` | Flask + SQLAlchemy + flask-login | `. flask backend` | yes |
 | `fastapi` | FastAPI in a package, uv, SQLModel | `. fastapi backend` | yes |
 | `laravel` | Laravel + Sanctum, Vue in package.json | `. laravel backend` | yes |
+| `wordpress` | WordPress core, a classic and a block theme | `. wordpress web-app` | yes |
+| `wordpress-bedrock` | WordPress through Composer (Bedrock) | `. wordpress web-app` | yes |
 | `symfony` | Symfony + Doctrine | `. symfony backend` | yes |
 | `rails` | Rails + Devise + PostgreSQL | `. rails backend` | yes |
 | `spring-boot-maven` | Spring Boot (Maven, Java, JPA) | `. spring backend` | yes |
