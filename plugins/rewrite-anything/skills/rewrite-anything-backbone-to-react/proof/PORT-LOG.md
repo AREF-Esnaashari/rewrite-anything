@@ -28,6 +28,16 @@ difference, one entry. Card `harness/contrib/pack/3-port.md`.
   compared by the judge (the address is recorded in `page.json` only), but `router.01` asks for the same addresses. Fix: navigation
   writes the fragment as `Backbone.history.navigate` does (`location.hash`, `location.replace` for `replace`) and React Router reads
   it. `router.01` confirmed, with the way to do it.
+- 5. Dependabot (#708, 19 December 2026) proposed `showdown` 0.3.1 to 2.1.0 for the port. The three advisories it answers
+  (GHSA-rmmh-p597-ppvv, GHSA-cr32-g25g-vxjj, GHSA-22g5-r2x5-97cx, all medium) list every version up to 2.1.0 as affected, and 2.1.0 is
+  the newest release: no patched Showdown exists, so the bump fixes nothing and changes the HTML the proof compares (2.x adds heading
+  ids and other output). `npm audit` lists no other package of the port. The port keeps 0.3.1 for the same Markdown HTML and passes
+  its output through DOMPurify 3.5 before rendering, so script-bearing Markdown cannot reach the page; the original stays pinned. The
+  proof is rerun on the branch to show the sanitiser leaves every compared state unchanged (result in entry 6). Rule `sync.09`.
+- 6. With DOMPurify on the Markdown HTML (entry 5), the hosted proof on the branch passed **50 of 50** at both viewports, noise floor
+  0 px ([web-proof.yml run 50399043686](https://github.com/farisbasha/rewrite-anything/actions/runs/50399043686), 19 December 2026):
+  the sanitiser leaves every compared state unchanged (headings, lists, a quote, a link, inline code and a code block in the
+  fixtures). `sync.09` confirmed.
 
 ## Turned into rules
 
@@ -35,6 +45,7 @@ difference, one entry. Card `harness/contrib/pack/3-port.md`.
 - view.11: from entry 2
 - router.08: from entry 3
 - router.01: from entry 4 (made concrete)
+- sync.09: from entries 5 and 6
 
 ## Not turned into rules
 
