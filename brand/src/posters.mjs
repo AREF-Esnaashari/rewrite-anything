@@ -178,6 +178,7 @@ export const KINDS = [
     rows: [
       { from: 'expo', to: ['swiftui'], packs: ['expo-to-swiftui'] },
       { from: 'expo', to: ['jetpack-compose'], packs: ['expo-to-compose'] },
+      { from: 'android', fromLabel: 'Android Views', to: ['jetpack-compose'], packs: ['android-views-to-compose'] },
       { from: 'expo', to: ['flutter'], packs: ['expo-to-flutter'] },
       { from: 'flutter', to: ['expo'], packs: ['flutter-to-expo'] },
     ],
@@ -186,10 +187,11 @@ export const KINDS = [
     id: 'fullstack-cms',
     kind: 'Full-stack and CMS',
     head: 'Move a full-stack application. Keep every page.',
-    sub: 'Next.js to Laravel, Symfony to Laravel and WordPress to Next.js are proved.',
+    sub: 'Next.js, Symfony and CodeIgniter® to Laravel, and WordPress to Next.js, are proved.',
     rows: [
       { from: 'nextjs', to: ['laravel'], packs: ['nextjs-to-laravel'] },
       { from: 'symfony', to: ['laravel'], packs: ['symfony-to-laravel'] },
+      { from: 'codeigniter', fromLabel: 'CodeIgniter®', to: ['laravel'], packs: ['codeigniter-to-laravel'] },
       { from: 'wordpress', to: ['nextjs'], packs: ['wordpress-to-nextjs'] },
     ],
   },
@@ -238,6 +240,13 @@ export function kindPoster(k, f, size = { w: 1280, h: 640 }) {
   return { html: page(body, { ...size }), claims, text: [k.head, k.sub] };
 }
 
+/** Overview rows whose names do not fit a column: "Android" alone would hide that the original is Android Views. */
+const OVERVIEW_LABELS = {
+  'android-views-to-compose': { from: 'Android Views', to: 'Compose' },
+  // the owner's guideline asks for the registration symbol (brand/tech/allowlist.json)
+  'codeigniter-to-laravel': { from: 'CodeIgniter®' },
+};
+
 /** The overview: every verified migration by kind, in one poster. */
 export function overviewPoster(f, size = { w: 1280, h: 640 }) {
   const claims = [];
@@ -248,8 +257,8 @@ export function overviewPoster(f, size = { w: 1280, h: 640 }) {
       ['Backend, other languages', ['django-to-express', 'django-to-fastapi', 'flask-to-fastapi', 'laravel-to-express', 'spring-to-nestjs', 'rails-to-express']],
     ],
     [
-      ['Mobile', ['expo-to-swiftui', 'expo-to-compose', 'expo-to-flutter', 'flutter-to-expo']],
-      ['Full-stack and CMS', ['nextjs-to-laravel', 'symfony-to-laravel', 'wordpress-to-nextjs']],
+      ['Mobile', ['expo-to-swiftui', 'expo-to-compose', 'expo-to-flutter', 'flutter-to-expo', 'android-views-to-compose']],
+      ['Full-stack and CMS', ['nextjs-to-laravel', 'symfony-to-laravel', 'wordpress-to-nextjs', 'codeigniter-to-laravel']],
       ['Backend, to Rust and Go', ['express-to-axum', 'spring-to-axum', 'django-to-axum', 'flask-to-axum', 'laravel-to-axum', 'express-to-go', 'spring-to-go']],
     ],
   ];
@@ -267,7 +276,9 @@ export function overviewPoster(f, size = { w: 1280, h: 640 }) {
     claims.push({ pack: id, claim: r.claim });
     const num = r.claim ? `<b class="n">${fmt(p.verdict.pass)}/${fmt(p.verdict.total)}</b>` : `<b class="n none">${p ? 'experimental' : 'no proof yet'}</b>`;
     const short = (name) => (name && name.length <= 12 ? name : undefined);
-    return `<li data-box="ov-${id}">${slot(p?.fromTech ?? id.split('-to-')[0], plate, short(p?.from))}<span class="to">to</span>${slot(p?.toTech ?? id.split('-to-')[1], plate, short(p?.to))}${num}</li>`;
+    // a row that needs its own words to fit the column (OVERVIEW_LABELS)
+    const own = OVERVIEW_LABELS[id] ?? {};
+    return `<li data-box="ov-${id}">${slot(p?.fromTech ?? id.split('-to-')[0], plate, own.from ?? short(p?.from))}<span class="to">to</span>${slot(p?.toTech ?? id.split('-to-')[1], plate, own.to ?? short(p?.to))}${num}</li>`;
   };
   const col = (title, ids) => `<div class="col"><h2>${esc(title)}</h2><ul>${ids.map(line).join('')}</ul></div>`;
   const body = `<style>

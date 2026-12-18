@@ -31,6 +31,8 @@ export const TECH = {
   'react-native-expo': 'expo',
   expo: 'expo',
   'jetpack-compose': 'jetpack-compose',
+  'android-views': 'android',
+  codeigniter: 'codeigniter',
   swiftui: 'swiftui',
   vue: 'vue',
   rails: 'rails',
@@ -43,7 +45,9 @@ export const TECH = {
   go: 'go',
 };
 
-const short = (s) => s.replace(/^React Native \/ Expo$/, 'Expo');
+// poster names: the framework, not its parts ("Android Views (XML layouts, Activities, Fragments)" is "Android Views")
+const short = (s) => s.replace(/^React Native \/ Expo$/, 'Expo').replace(/^Android Views \(.*\)$/, 'Android Views')
+    .replace(/^CodeIgniter\b/, 'CodeIgniter®'); // the owner's guideline asks for the registration symbol
 
 /** Build the snapshot from the ledger model. Fails without a ledger: posters must never be built from nothing. */
 export async function buildFacts() {
