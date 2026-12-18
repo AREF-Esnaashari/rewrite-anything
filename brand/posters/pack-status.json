@@ -4,6 +4,7 @@
   "verified": [
     "android-views-to-compose",
     "angular-to-react",
+    "angularjs-to-angular",
     "angularjs-to-react",
     "codeigniter-to-laravel",
     "django-to-axum",
@@ -19,6 +20,7 @@
     "express-to-nestjs",
     "flask-to-axum",
     "flask-to-fastapi",
+    "gatsby-to-nextjs",
     "jquery-to-react",
     "laravel-to-axum",
     "laravel-to-express",
@@ -26,6 +28,7 @@
     "nextjs-api-to-fastify",
     "nextjs-api-to-hono",
     "nextjs-to-laravel",
+    "rails-to-axum",
     "rails-to-express",
     "react-vite-to-nextjs",
     "spring-to-axum",

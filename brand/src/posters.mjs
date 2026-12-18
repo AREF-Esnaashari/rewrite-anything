@@ -73,6 +73,9 @@ code,.mono{font-family:Dm,monospace;font-feature-settings:"liga" 0}
 .res{text-align:right;flex:none}
 .res b{display:block;font-weight:620;letter-spacing:-.02em;color:var(--accent-text);font-variant-numeric:tabular-nums}
 .res span{display:block;color:var(--mute)}
+/* eight rows or more: each result on one line, number then words */
+.card.dense .res b,.card.dense .res span{display:inline}
+.card.dense .res span{margin-left:8px;font-size:14px!important}
 .res.none b{color:var(--mute);font-weight:560}
 `;
 
@@ -138,8 +141,10 @@ export const KINDS = [
       { from: 'vue', fromLabel: 'Vue 2', to: ['vue'], toLabels: ['Vue 3'], packs: ['vue2-to-vue3'] },
       { from: 'angular', to: ['react'], packs: ['angular-to-react'] },
       { from: 'angularjs', fromLabel: 'AngularJS', to: ['react'], packs: ['angularjs-to-react'] },
+      { from: 'angularjs', fromLabel: 'AngularJS', to: ['angular'], packs: ['angularjs-to-angular'] },
       { from: 'jquery', fromLabel: 'jQuery', to: ['react'], packs: ['jquery-to-react'] },
       { from: 'react', fromLabel: 'React (Vite)', to: ['nextjs'], packs: ['react-vite-to-nextjs'] },
+      { from: 'gatsby', to: ['nextjs'], packs: ['gatsby-to-nextjs'] },
     ],
   },
   {
@@ -178,6 +183,7 @@ export const KINDS = [
       { from: 'django', to: ['rust'], toLabels: ['Rust (Axum)'], packs: ['django-to-axum'] },
       { from: 'flask', to: ['rust'], toLabels: ['Rust (Axum)'], packs: ['flask-to-axum'] },
       { from: 'laravel', to: ['rust'], toLabels: ['Rust (Axum)'], packs: ['laravel-to-axum'] },
+      { from: 'rails', to: ['rust'], toLabels: ['Rust (Axum)'], packs: ['rails-to-axum'] },
     ],
   },
   {
@@ -226,17 +232,17 @@ const slot = (id, size, label, lockupH = LOCKUP_H) => techSlot(id, { size, label
 /** The kind poster and what it claims (for the checks). */
 export function kindPoster(k, f, size = { w: 1280, h: 640 }) {
   const n = k.rows.length;
-  const plate = n >= 7 ? 30 : n >= 6 ? 34 : n >= 5 ? 40 : n >= 4 ? 44 : n >= 3 ? 50 : 60;
-  const name = n >= 7 ? 16 : n >= 6 ? 17 : n >= 5 ? 19 : 22;
+  const plate = n >= 8 ? 27 : n >= 7 ? 30 : n >= 6 ? 34 : n >= 5 ? 40 : n >= 4 ? 44 : n >= 3 ? 50 : 60;
+  const name = n >= 8 ? 15 : n >= 7 ? 16 : n >= 6 ? 17 : n >= 5 ? 19 : 22;
   // six or seven rows take about the height of five, so the card still fits the launch sizes (1200 x 627)
-  const base = n >= 7 ? 45 : n >= 6 ? 52 : n >= 5 ? 62 : n >= 4 ? 70 : n >= 3 ? 82 : 100;
+  const base = n >= 8 ? 36 : n >= 7 ? 45 : n >= 6 ? 52 : n >= 5 ? 62 : n >= 4 ? 70 : n >= 3 ? 82 : 100;
   // a footer legend (an owner's wording) takes LEGEND_PX: the rows give it up between them
   const legend = needsLegend(k.rows.flatMap((r) => [r.from, ...r.to]), `${k.head} ${k.sub}`);
   const rowH = legend ? base - Math.ceil(LEGEND_PX / n) : base;
   const claims = [];
   const rows = k.rows
     .map((r) => {
-      const res = rowResult(f, r, n >= 7 ? 21 : n >= 6 ? 23 : n >= 5 ? 26 : 32);
+      const res = rowResult(f, r, n >= 8 ? 19 : n >= 7 ? 21 : n >= 6 ? 23 : n >= 5 ? 26 : 32);
       for (const id of r.packs) claims.push({ pack: id, claim: res.claim });
       const tos = r.to.map((t, i) => slot(t, plate, r.toLabels?.[i])).join('');
       return `<div class="row" style="height:${rowH}px;font-size:${name}px"><div class="pair" data-box="pair-${r.packs[0]}">${slot(r.from, plate, r.fromLabel)}${arrow(TH.mute, 30)}<div class="tos">${tos}</div></div>${res.html}</div>`;
@@ -248,7 +254,7 @@ export function kindPoster(k, f, size = { w: 1280, h: 640 }) {
 <div class="mid" style="padding:26px 0 22px">
 <h1 data-box="head" style="font-size:${n >= 4 ? 50 : 56}px">${esc(k.head)}</h1>
 <p class="sub" data-box="sub" style="margin:12px 0 ${n >= 4 ? 22 : 28}px">${esc(k.sub)}</p>
-<div class="card" data-box="card">${rows}</div>
+<div class="card${n >= 8 ? ' dense' : ''}" data-box="card">${rows}</div>
 </div>${foot(src)}`;
   return { html: page(body, { ...size }), claims, text: [k.head, k.sub] };
 }
@@ -263,16 +269,17 @@ const OVERVIEW_LABELS = {
 /** The overview: every verified migration by kind, in one poster. */
 export function overviewPoster(f, size = { w: 1280, h: 640 }) {
   const claims = [];
+  // the two tallest columns share a grid row, so the grid is as short as it can be
   const GROUPS = [
     [
-      ['Web frontend', ['vue-to-react', 'vue2-to-vue3', 'angular-to-react', 'angularjs-to-react', 'jquery-to-react', 'react-vite-to-nextjs']],
+      ['Web frontend', ['vue-to-react', 'vue2-to-vue3', 'angular-to-react', 'angularjs-to-react', 'angularjs-to-angular', 'jquery-to-react', 'react-vite-to-nextjs', 'gatsby-to-nextjs']],
       ['Backend and API', ['express-to-fastify', 'express-to-hono', 'express-to-nestjs', 'nextjs-api-to-express', 'nextjs-api-to-fastify', 'nextjs-api-to-hono']],
-      ['Backend, other languages', ['django-to-express', 'django-to-fastapi', 'flask-to-fastapi', 'laravel-to-express', 'spring-to-nestjs', 'rails-to-express']],
+      ['Backend, to Rust and Go', ['express-to-axum', 'spring-to-axum', 'django-to-axum', 'flask-to-axum', 'laravel-to-axum', 'rails-to-axum', 'express-to-go', 'spring-to-go']],
     ],
     [
       ['Mobile', ['expo-to-swiftui', 'expo-to-compose', 'expo-to-flutter', 'flutter-to-expo', 'android-views-to-compose']],
       ['Full-stack and CMS', ['nextjs-to-laravel', 'symfony-to-laravel', 'wordpress-to-nextjs', 'codeigniter-to-laravel']],
-      ['Backend, to Rust and Go', ['express-to-axum', 'spring-to-axum', 'django-to-axum', 'flask-to-axum', 'laravel-to-axum', 'express-to-go', 'spring-to-go']],
+      ['Backend, other languages', ['django-to-express', 'django-to-fastapi', 'flask-to-fastapi', 'laravel-to-express', 'spring-to-nestjs', 'rails-to-express']],
     ],
   ];
   // The row height comes from the tallest column of each grid row and the canvas height (the layout is 1280 wide, zoomed),
@@ -281,8 +288,8 @@ export function overviewPoster(f, size = { w: 1280, h: 640 }) {
   const tallest = GROUPS.reduce((n, g) => n + Math.max(...g.map(([, ids]) => ids.length)), 0);
   const legend = needsLegend(GROUPS.flat().flatMap(([, ids]) => ids.flatMap((id) => [f.packs[id]?.fromTech, f.packs[id]?.toTech].filter(Boolean))));
   const CHROME = 343 + (legend ? LEGEND_PX : 0); // padding, lockup, headline, gaps, footer (and a legend) and the two columns' headings, in px
-  // with a footer legend the rows may go to 20 px (2 px each), so the legend's two lines fit without moving the grid
-  const rowH = Math.max(legend ? 20 : 22, Math.min(28, Math.floor((canvasH - CHROME) / tallest)));
+  // rows fit the canvas (down to 18 px for a tall column or a footer legend; the text is a fixed 15 px)
+  const rowH = Math.max(18, Math.min(28, Math.floor((canvasH - CHROME) / tallest)));
   const plate = rowH - 4;
   const verified = Object.values(f.packs).filter((p) => p.verdict).length;
   const line = (id) => {
@@ -406,9 +413,15 @@ ${lockup(36)}
 
 // ---------------------------------------------------------------- rules every poster passes (no Chrome needed)
 const VERDICT_WORDS = /\b(match(es)?|looks? the same|works? the same|identical)\b/i;
+/**
+ * Names of real products that contain the word "App". They are proper names, not our wording, so the "app" rule reads the text
+ * without them: exact, case-sensitive matches only, so "app" and "App" in any other words still fail.
+ */
+export const APP_PROPER_NAMES = ['Create React App', 'App Router'];
+const withoutProperNames = (text) => APP_PROPER_NAMES.reduce((t, n) => t.split(n).join(' '), text);
 const BANNED = [
   [/\bA\.?I\b|artificial intelligence|\bLLMs?\b|\bGPT\b|\bmodel-written\b/i, 'mentions AI'],
-  [/\bapps?\b/i, 'says "app" (posters say "application")'],
+  [/\bapps?\b/i, 'says "app" (posters say "application")', withoutProperNames],
   [JARGON, 'uses the jargon word scripts/old-name-scan.mjs bans'],
   [/coming soon/i, 'says "coming soon"'],
 ];
@@ -428,7 +441,10 @@ export function checkSpec(name, c, verified) {
   for (const x of c.claims) if (x.claim && !verified.includes(x.pack)) P.push(`${name}: claims a verdict for ${x.pack}, which is not verified in the proof ledger (brand/posters/pack-status.json)`);
   if (c.claims.length && c.claims.every((x) => !x.claim) && VERDICT_WORDS.test(visibleText(c.html))) P.push(`${name}: uses verdict wording but claims no verified pack`);
   const text = visibleText(c.html);
-  for (const [re, why] of BANNED) if (re.test(text)) P.push(`${name}: ${why}: "${text.match(re)[0]}"`);
+  for (const [re, why, prep] of BANNED) {
+    const t = prep ? prep(text) : text;
+    if (re.test(t)) P.push(`${name}: ${why}: "${t.match(re)[0]}"`);
+  }
   if (!text.includes(TM_LINE)) P.push(`${name}: the trademark line is missing`);
   for (const l of legendsFor(c.html)) if (!text.includes(l)) P.push(`${name}: shows a mark whose owner asks for a legend, and the legend is missing: "${l.slice(0, 60)}…"`);
   return P;
