@@ -29,3 +29,45 @@ A control run comes first: the untouched port, same arguments. It reported 0 fin
 
 How it ran: [hosted run](https://github.com/farisbasha/rewrite-anything/actions/runs/50081060219), `api-mutants.yml` on a GitHub-hosted ubuntu runner with Docker, `rwa prove api --no-probes --noise-runs 0`.
 Reproduce: `scripts/api-proof/mutants.mjs examples/api-django-to-fastapi` (Linux with Docker).
+
+## Second run (18 Dec 2026): header judge of issue 467 and the shared edge corpus of issue 468
+
+The first run's table above stays as it was. This run used the judge that compares every response header a client acts on (issue 467: CORS, `accept`, caching, browser protections, content-type parameters, cookie lifetimes) and the shared RealWorld edge corpus (issue 468: mixed-case credentials, a feed of three articles, prefix tags, an unfavourite right after a favourite, a 405 and a 415 request), with the same `rwa prove api` arguments as the first run. Judge commit 76505b70 (the final judge of pull request 502).
+
+Control run (untouched port, same arguments): 927 finding(s), NOT clean: POST /api/users: header cross-origin-opener-policy is "(absent)" on fastapi, "same-origin" on django and the like. Each defect below is counted as caught only through finding ids the control run did not have (the findings of every run are in the run's artifact).
+Predictions were committed before this run (`expectedCaught` and `predictionNote` in [rig/mutants.json](rig/mutants.json); the
+first run's miss reasons moved to `firstRunMissReason` there). A flip says what made the difference: `judge (header)` (issue 467),
+`corpus (edges)` (issue 468) or `other`. Raw
+result: [results/mutants-2026-12-18.json](results/mutants-2026-12-18.json).
+
+| Id | First run | Predicted | This run | What the proof reported, or why it missed |
+|---|---|---|---|---|
+| create-article-status-200 | caught | caught | caught | 13 finding(s): (beyond the baseline) response:articles/02-create-article-with-tags:status |
+| article-description-missing | caught | caught | caught | 36 finding(s): (beyond the baseline) response:articles/02-create-article-with-tags:field-removed |
+| profile-bio-empty-not-null | caught | caught | caught | 54 finding(s): (beyond the baseline) response:articles/02-create-article-with-tags:field-type |
+| article-list-oldest-first | caught | caught | caught | 2 finding(s): (beyond the baseline) response:pagination/04-list-with-limit-1-most-recent-first-so-slug2:value |
+| pagination-offset-plus-one | caught | caught | caught | 14 finding(s): (beyond the baseline) response:articles/03-list-all-articles:field-removed |
+| unauthorized-message-changed | caught | caught | caught | 12 finding(s): (beyond the baseline) response:errors-articles/01-create-article-no-auth:error-text |
+| favorites-count-as-string | caught | caught | caught | 36 finding(s): (beyond the baseline) response:articles/02-create-article-with-tags:field-type |
+| timestamps-without-milliseconds | caught | caught | caught | 47 finding(s): (beyond the baseline) response:articles/02-create-article-with-tags:value |
+| no-author-check-article-update | caught | caught | caught | 2 finding(s): (beyond the baseline) permission:PUT /api/articles/{{slug}}:other-user |
+| json-content-type-without-charset | missed | caught | caught (flip) | [judge (header)] 168 finding(s): (beyond the baseline) response:articles/01-setup-register:header:content-type-params |
+| unfollow-does-nothing | caught | caught | caught | 1 finding(s): (beyond the baseline) db:follows:row-extra |
+| comment-list-shows-deleted | caught | caught | caught | 3 finding(s): (beyond the baseline) response:comments/07-verify-deletion:field-added |
+| tag-list-sorted-by-name-desc | caught | caught | caught | 1 finding(s): (beyond the baseline) response:tags/03-get-tags:value |
+| password-check-lowercases-input | missed | caught | missed | Second run, written after it: the prediction was wrong. The shared corpus's registration with a mixed-case email and password (edges/case-01) did not create a user on either side: {{tok_casey}} was never captured on either side (a cascade finding in the control run), so edges/case-02 logs in as a user that does not exist on both sides and the lower-cased check is never reached. Why this original refuses that registration was not investigated (the exchanges of the run were not kept). Found later (hosted run 50290159461, exchanges kept): the original answers 422 `{"errors": {"email": ["is invalid"]}}` to every edge registration, lower-case addresses included, because email-validator 2.1.1 (behind pydantic `EmailStr`) refuses the special-use `.test` domain the edge corpus used; the corpus now uses example.com addresses (pull request 503). |
+
+**First run 12 of 14 caught (the counts of the defects in this table); this run 13 of 14.**
+
+How it ran: [hosted run](https://github.com/farisbasha/rewrite-anything/actions/runs/50207422377), `api-mutants.yml` on a GitHub-hosted ubuntu runner with Docker, `rwa prove api --no-probes --noise-runs 0`.
+
+## Third run of password-check-lowercases-input (18 Dec 2026), after the edge corpus fix
+
+| Defect | Second run | Third run |
+|---|---|---|
+| password-check-lowercases-input | missed (the edge registrations were refused: `.test` addresses) | caught: `POST /api/users/login` answers 401 on the port, 200 on the original (the mixed-case password of `edges/case-*`) |
+
+The clean port's run in the same job had no finding. How it ran: [hosted run](https://github.com/farisbasha/rewrite-anything/actions/runs/50329706070),
+`api-mutants.yml --only password-check-lowercases-input` on branch `api-gaps/runs3` after pull request 503 merged (the edge
+corpus with example.com addresses), `rwa prove api --no-probes --noise-runs 0`, results in
+`results/mutants-password-2026-12-18.json`. The first two runs' tables stay as they were.

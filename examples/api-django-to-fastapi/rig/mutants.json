@@ -82,8 +82,9 @@
       "file": "app/errors.py",
       "old": "media_type=\"application/json; charset=utf-8\", headers=headers)",
       "new": "media_type=\"application/json\", headers=headers)",
-      "expectedCaught": false,
-      "missReason": "comparator-gap (by design): only the media type of content-type is compared (src/modes/api/compare/response.ts takes the part before the semicolon), so application/json; charset=utf-8 and application/json are the same header to the proof. The patch is also limited to the error responses of app/errors.py. Not re-run to see the exchanges: the code path of the comparison is enough to explain it."
+      "expectedCaught": true,
+      "predictionNote": "18 Dec 2026, before the second run: predicted caught, content-type parameters are compared now, charset included for JSON (issue 467).",
+      "firstRunMissReason": "comparator-gap (by design): only the media type of content-type is compared (src/modes/api/compare/response.ts takes the part before the semicolon), so application/json; charset=utf-8 and application/json are the same header to the proof. The patch is also limited to the error responses of app/errors.py. Not re-run to see the exchanges: the code path of the comparison is enough to explain it."
     },
     {
       "id": "unfollow-does-nothing",
@@ -115,8 +116,10 @@
       "file": "app/security.py",
       "old": "hashlib.pbkdf2_hmac(\"sha256\", password.encode(), parts[2].encode(), iterations)",
       "new": "hashlib.pbkdf2_hmac(\"sha256\", password.lower().encode(), parts[2].encode(), iterations)",
-      "expectedCaught": false,
-      "missReason": "corpus-gap: every password the corpus registers and logs in with is already lower case (password123, nope), so verifying the lower-cased input against the hash behaves the same. Reason read from the corpus (the config's requests and the RealWorld collection), the exchanges of this run were not kept."
+      "expectedCaught": true,
+      "predictionNote": "18 Dec 2026, before the second run: predicted caught, edges/case-02 logs in with PassWord_123: the lower-cased check fails on the port.",
+      "firstRunMissReason": "corpus-gap: every password the corpus registers and logs in with is already lower case (password123, nope), so verifying the lower-cased input against the hash behaves the same. Reason read from the corpus (the config's requests and the RealWorld collection), the exchanges of this run were not kept.",
+      "missReason": "Second run, written after it: the prediction was wrong. The shared corpus's registration with a mixed-case email and password (edges/case-01) did not create a user on either side: {{tok_casey}} was never captured on either side (a cascade finding in the control run), so edges/case-02 logs in as a user that does not exist on both sides and the lower-cased check is never reached. Why this original refuses that registration was not investigated (the exchanges of the run were not kept). Found later (hosted run 50290159461, exchanges kept): the original answers 422 `{\"errors\": {\"email\": [\"is invalid\"]}}` to every edge registration, lower-case addresses included, because email-validator 2.1.1 (behind pydantic `EmailStr`) refuses the special-use `.test` domain the edge corpus used; the corpus now uses example.com addresses (pull request 503)."
     }
   ]
 }
