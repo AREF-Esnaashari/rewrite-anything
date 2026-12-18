@@ -27,6 +27,42 @@ found a difference, add one entry. Then turn the entries that will happen again 
   differ from the real date; the rig fixes both servers' `Date` with a preload (`rig/clock.cjs`). Rule: `pre-port.04`.
 - 5. Before the port: the feed route slices `page * 10` to `page * 10 + 10`, so page 1 shows stories 11 to 20 and a feed with
   fewer than eleven stories shows only the spinner. Kept as the original's behaviour (`show-empty`). Rule: `per-unit.02`.
+- 6. Port, first local run (macOS, Chrome 159 headless, desktop, the original and the port side by side): every state failed the
+  structure check by 2 to 4 px. Measured: the header links stood 4 px further left and "more >" was 52 px wide instead of 48.
+  Cause: Vue 2's compiler kept one space where the template had whitespace with a line break between two tags; Vue 3's default
+  `condense` drops it. `vue.compilerOptions.whitespace: 'preserve'` in `nuxt.config.ts`; rerun: 21 of 21 pass at desktop.
+  Rule: `build.01`.
+- 7. Same run: the item page showed only the top-level comments. The recursive component rendered itself as `<comment>`, which a
+  Vue 3 template resolves to Vue's built-in `Comment` node (`<!---->` in the server HTML). The component now imports itself under
+  another name. Rule: `comp.01`.
+- 8. Same run, `item-from-list`: News stayed bold (aria-current) after the click from the feed to an item. The header's links read
+  `useRoute()` inside the layout, which keeps the route the layout was last rendered for; reading `useRouter().currentRoute` (what
+  `<RouterLink>` reads) fixed it. Rule: `comp.02`.
+- 9. Same run, console check: `invalid-feed` logged "[nuxt] error caught during app initialization ... Page Not Found: /nope" in
+  the port only. Nuxt 3 runs `validate` again in the browser while it takes over the 404 page the server rendered, and the second,
+  fatal error is logged. `validate` now passes while hydrating an error the server already set. Rule: `pages.08`.
+- 10. Same run, while porting the header: Vue Router 4 marks a link active only for the same route record and params, so `/news`
+  would not be active on `/news/2` (one record, `[feed]/[[page]]`); Vue Router 3 compared path prefixes. The links go through
+  `AppLink`, which applies Vue Router 3's rule. Rule: `pages.07`.
+- 11. Phone run: 6 item states differed by 20 to 116 px (largest cluster 0). Measured on a crop: the underline of the author link
+  ended under the name in the port and one space later in the original. Vue 2 kept the whitespace around `{{ }}` inside an element
+  (`<a>\n  ada_l\n</a>`); Vue 3 trims it even with `whitespace: 'preserve'` (checked with `@vue/compiler-dom` on both modes).
+  The two underlined author links write the space into the expression. Rule: `comp.03`.
+- 12. A local loop mistake, not a port bug: a second port server could not bind its port and the first one, from an older build,
+  kept answering with addresses of files the new build had removed, so nothing hydrated (collapse did nothing, links reloaded the
+  page). Found by requesting the page's scripts (404). The loop now refuses to start when the port is taken.
+- 13. While checking captures: on `/news/3`, "< prev" leads to `/news/2` with the spinner and no story, in the original too. Its
+  page watch only prefetches the next page and never loads the current one (page 2 was not prefetched from page 3). Kept as the
+  original's behaviour (`news-prev`). Rule: `per-unit.02`.
+- 14. Dependencies: `npm audit` on the port's lockfile listed 17 advisories (1 high: `tar`). `overrides` move `tar` to 8.1,
+  `minimatch` to 11.0.18, `glob` to 15.0.8, `readdir-glob` to 4.0 and `css-what` to 8.1 (lockfile only, no local install); the
+  hosted build and both proofs passed with them. Four moderate advisories remain on `nuxt`, `@nuxt/nitro-server`, `@nuxt/schema`
+  and `@nuxt/vite-builder`: fixed only in Nuxt 4.7, outside the pre-registered Nuxt 3 target. Their subjects are the dev server,
+  route rules that set headers or redirects, and server islands; the port uses none of them in production. Kept as an exception.
+- 15. First hosted runs, on the branch (GitHub ubuntu, Docker rig, Chrome 159.0.8154.58): API proof run 50381013667, 40 of 40,
+  noise floor 0 of 40, the eight unanswered requests unanswered on both sides; web proof run 50381008581, 42 of 42 with the
+  structure, replica, console and no-JavaScript checks, noise floor 0 px in all 42. The change of entry 9 (`pages.08`) is
+  confirmed there: `invalid-feed` passes the console check at both sizes.
 
 ## Turned into rules
 
@@ -37,8 +73,16 @@ found a difference, add one entry. Then turn the entries that will happen again 
 - pre-port.06: from entry 3
 - server.03: from entry 3
 - pre-port.04: from entry 4
-- per-unit.02: from entry 5
+- per-unit.02: from entries 5 and 13
+- build.01: from entry 6
+- comp.01: from entry 7
+- comp.02: from entry 8
+- pages.08: from entry 9
+- pages.07: from entry 10
+- comp.03: from entry 11
 
 ## Not turned into rules
 
-- None yet.
+- 14: an exception for one pinned target version, written in the proof README.
+- 15: a result, not a rule.
+- 12: a mistake of my local loop (a stale server), not of the pair.
