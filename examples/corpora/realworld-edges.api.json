@@ -1,0 +1,330 @@
+{
+  "title": "Shared RealWorld (Conduit) edge corpus",
+  "about": "Requests every RealWorld proof replays after its own flow (examples/adapters/config-requests, options.pathPrefix). Each block separates a correct port from a realistic porting mistake that the RealWorld collection and the older flows could not tell apart (issue 468): credentials with upper-case letters, a feed and list of three articles in a known order, a tag that is a prefix of another, an unfavourite of an article that is favourited, and two protocol answers (a method the route does not allow: 405 with Allow; a JSON body sent as text/plain: 415 with Accept), so they are reached even when a run switches the probes off. Self-contained: its own users and articles, names with {{uid}}, captures under their own names. Paths have no /api prefix. Email addresses use example.com subdomains, not the .test top-level domain: email-validator (behind pydantic EmailStr in the Django Ninja original) refuses special-use domains such as .test, and a refused registration leaves every later request of its block without a token.",
+  "corpus": [
+    {
+      "kind": "requests",
+      "requests": [
+        {
+          "id": "edges/case-01-register-mixed-case",
+          "method": "POST",
+          "path": "/users",
+          "json": {
+            "user": {
+              "username": "casey_{{uid}}",
+              "email": "Casey_{{uid}}@Mixed.Example.com",
+              "password": "PassWord_123"
+            }
+          },
+          "captures": [
+            {
+              "var": "tok_casey",
+              "from": "body.user.token"
+            }
+          ]
+        },
+        {
+          "id": "edges/case-02-login-as-typed",
+          "method": "POST",
+          "path": "/users/login",
+          "json": {
+            "user": {
+              "email": "Casey_{{uid}}@Mixed.Example.com",
+              "password": "PassWord_123"
+            }
+          }
+        },
+        {
+          "id": "edges/case-03-login-email-lower-case",
+          "method": "POST",
+          "path": "/users/login",
+          "json": {
+            "user": {
+              "email": "casey_{{uid}}@mixed.example.com",
+              "password": "PassWord_123"
+            }
+          }
+        },
+        {
+          "id": "edges/case-04-login-email-upper-case",
+          "method": "POST",
+          "path": "/users/login",
+          "json": {
+            "user": {
+              "email": "CASEY_{{uid}}@MIXED.EXAMPLE.COM",
+              "password": "PassWord_123"
+            }
+          }
+        },
+        {
+          "id": "edges/case-05-login-password-lower-case",
+          "method": "POST",
+          "path": "/users/login",
+          "json": {
+            "user": {
+              "email": "Casey_{{uid}}@Mixed.Example.com",
+              "password": "password_123"
+            }
+          }
+        },
+        {
+          "id": "edges/case-06-login-password-upper-case",
+          "method": "POST",
+          "path": "/users/login",
+          "json": {
+            "user": {
+              "email": "Casey_{{uid}}@Mixed.Example.com",
+              "password": "PASSWORD_123"
+            }
+          }
+        },
+        {
+          "id": "edges/case-07-current-user",
+          "method": "GET",
+          "path": "/user",
+          "headers": {
+            "Authorization": "Token {{tok_casey}}"
+          }
+        },
+        {
+          "id": "edges/case-08-register-same-email-other-case",
+          "method": "POST",
+          "path": "/users",
+          "json": {
+            "user": {
+              "username": "casey2_{{uid}}",
+              "email": "casey_{{uid}}@mixed.example.com",
+              "password": "PassWord_123"
+            }
+          }
+        },
+        {
+          "id": "edges/feed-01-register-writer",
+          "method": "POST",
+          "path": "/users",
+          "json": {
+            "user": {
+              "username": "wren_{{uid}}",
+              "email": "wren_{{uid}}@edges.example.com",
+              "password": "password123"
+            }
+          },
+          "captures": [
+            {
+              "var": "tok_wren",
+              "from": "body.user.token"
+            }
+          ]
+        },
+        {
+          "id": "edges/feed-02-register-reader",
+          "method": "POST",
+          "path": "/users",
+          "json": {
+            "user": {
+              "username": "rory_{{uid}}",
+              "email": "rory_{{uid}}@edges.example.com",
+              "password": "password123"
+            }
+          },
+          "captures": [
+            {
+              "var": "tok_rory",
+              "from": "body.user.token"
+            }
+          ]
+        },
+        {
+          "id": "edges/feed-03-reader-follows-writer",
+          "method": "POST",
+          "path": "/profiles/wren_{{uid}}/follow",
+          "headers": {
+            "Authorization": "Token {{tok_rory}}"
+          }
+        },
+        {
+          "id": "edges/feed-04-article-one",
+          "method": "POST",
+          "path": "/articles",
+          "headers": {
+            "Authorization": "Token {{tok_wren}}"
+          },
+          "json": {
+            "article": {
+              "title": "Order one {{uid}}",
+              "description": "first",
+              "body": "first body",
+              "tagList": [
+                "ord{{uid}}",
+                "ord{{uid}}x"
+              ]
+            }
+          },
+          "captures": [
+            {
+              "var": "slug_ord1",
+              "from": "body.article.slug"
+            }
+          ]
+        },
+        {
+          "id": "edges/feed-05-article-two",
+          "method": "POST",
+          "path": "/articles",
+          "headers": {
+            "Authorization": "Token {{tok_wren}}"
+          },
+          "json": {
+            "article": {
+              "title": "Order two {{uid}}",
+              "description": "second",
+              "body": "second body",
+              "tagList": [
+                "ord{{uid}}x"
+              ]
+            }
+          },
+          "captures": [
+            {
+              "var": "slug_ord2",
+              "from": "body.article.slug"
+            }
+          ]
+        },
+        {
+          "id": "edges/feed-06-article-three",
+          "method": "POST",
+          "path": "/articles",
+          "headers": {
+            "Authorization": "Token {{tok_wren}}"
+          },
+          "json": {
+            "article": {
+              "title": "Order three {{uid}}",
+              "description": "third",
+              "body": "third body",
+              "tagList": [
+                "ord{{uid}}"
+              ]
+            }
+          },
+          "captures": [
+            {
+              "var": "slug_ord3",
+              "from": "body.article.slug"
+            }
+          ]
+        },
+        {
+          "id": "edges/feed-07-feed",
+          "method": "GET",
+          "path": "/articles/feed",
+          "headers": {
+            "Authorization": "Token {{tok_rory}}"
+          }
+        },
+        {
+          "id": "edges/feed-08-feed-page-two",
+          "method": "GET",
+          "path": "/articles/feed?limit=2&offset=1",
+          "headers": {
+            "Authorization": "Token {{tok_rory}}"
+          }
+        },
+        {
+          "id": "edges/feed-09-list-by-author",
+          "method": "GET",
+          "path": "/articles?author=wren_{{uid}}"
+        },
+        {
+          "id": "edges/feed-10-list-by-author-page",
+          "method": "GET",
+          "path": "/articles?author=wren_{{uid}}&limit=1&offset=1"
+        },
+        {
+          "id": "edges/tag-01-filter-prefix-tag",
+          "method": "GET",
+          "path": "/articles?tag=ord{{uid}}"
+        },
+        {
+          "id": "edges/tag-02-filter-longer-tag",
+          "method": "GET",
+          "path": "/articles?tag=ord{{uid}}x"
+        },
+        {
+          "id": "edges/tag-03-filter-tag-prefix-only",
+          "method": "GET",
+          "path": "/articles?tag=or"
+        },
+        {
+          "id": "edges/fav-01-favorite",
+          "method": "POST",
+          "path": "/articles/{{slug_ord1}}/favorite",
+          "headers": {
+            "Authorization": "Token {{tok_rory}}"
+          }
+        },
+        {
+          "id": "edges/fav-02-get-favorited",
+          "method": "GET",
+          "path": "/articles/{{slug_ord1}}",
+          "headers": {
+            "Authorization": "Token {{tok_rory}}"
+          }
+        },
+        {
+          "id": "edges/fav-03-unfavorite",
+          "method": "DELETE",
+          "path": "/articles/{{slug_ord1}}/favorite",
+          "headers": {
+            "Authorization": "Token {{tok_rory}}"
+          }
+        },
+        {
+          "id": "edges/fav-04-get-after-unfavorite",
+          "method": "GET",
+          "path": "/articles/{{slug_ord1}}",
+          "headers": {
+            "Authorization": "Token {{tok_rory}}"
+          }
+        },
+        {
+          "id": "edges/fav-05-list-favorited-after-unfavorite",
+          "method": "GET",
+          "path": "/articles?favorited=rory_{{uid}}"
+        },
+        {
+          "id": "edges/proto-01-delete-on-tags",
+          "method": "DELETE",
+          "path": "/tags"
+        },
+        {
+          "id": "edges/proto-02-put-on-register",
+          "method": "PUT",
+          "path": "/users",
+          "json": {
+            "user": {
+              "username": "x_{{uid}}",
+              "email": "x_{{uid}}@edges.example.com",
+              "password": "password123"
+            }
+          }
+        },
+        {
+          "id": "edges/proto-03-register-as-text-plain",
+          "method": "POST",
+          "path": "/users",
+          "contentType": "text/plain",
+          "body": "{\"user\":{\"username\":\"tp_{{uid}}\",\"email\":\"tp_{{uid}}@edges.example.com\",\"password\":\"password123\"}}"
+        },
+        {
+          "id": "edges/proto-04-login-as-text-plain",
+          "method": "POST",
+          "path": "/users/login",
+          "contentType": "text/plain",
+          "body": "{\"user\":{\"email\":\"wren_{{uid}}@edges.example.com\",\"password\":\"password123\"}}"
+        }
+      ]
+    }
+  ]
+}
