@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { BEHAVIOUR_HEADERS } from './compare/headers.js';
 import { commandSpec, isObj, type Obj, P, requestInput } from './config-reader.js';
 import { IMPORTERS } from './corpus/registry.js';
 import { DB_ADAPTERS } from './db/registry.js';
@@ -25,7 +26,14 @@ export const API_CONFIG_FILE = 'rewrite-anything.api.json';
 /** The main config file may carry the same object under an `api` key. */
 export const MAIN_CONFIG_FILE = 'rewrite-anything.config.json';
 
-export const DEFAULT_HEADERS = ['content-type', 'www-authenticate', 'allow', 'location'];
+/**
+ * Response headers compared on every response: `content-type` and the behaviour headers (compare/headers.ts). A
+ * config's `normalise.headers` adds names to this list; it cannot take one away (judge-changes policy: stricter only).
+ */
+export const DEFAULT_HEADERS = ['content-type', ...BEHAVIOUR_HEADERS.map((h) => h.name)];
+
+/** The list compared before the behaviour headers (and still compared as text, see NormaliseConfig.rawHeaders). */
+export const TEXT_HEADERS = ['content-type', 'www-authenticate', 'allow', 'location'];
 export const DEFAULT_AUTO_CAPTURE = ['id', 'slug', 'uuid', 'token', 'accessToken', 'access_token'];
 
 export const DEFAULT_BODY_NORMALISE: BodyNormalise = {
@@ -153,10 +161,12 @@ function normalise(p: P, o: Obj): NormaliseConfig {
   const at = '$.normalise.body';
   const sorts = Array.isArray(b.sortArrays) ? b.sortArrays : [];
   const d = DEFAULT_BODY_NORMALISE;
+  const listed = [...new Set((p.strs(n, 'headers', '$.normalise') ?? []).map((h) => h.toLowerCase()))];
   return {
-    headers: (p.strs(n, 'headers', '$.normalise') ?? DEFAULT_HEADERS).map((h) => h.toLowerCase()),
+    headers: [...new Set([...DEFAULT_HEADERS, ...listed])],
+    rawHeaders: listed.length ? listed : TEXT_HEADERS,
     statusClasses: p.bool(n, 'statusClasses', '$.normalise') ?? true,
-    cookies: p.bool(n, 'cookies', '$.normalise') ?? false,
+    cookies: p.bool(n, 'cookies', '$.normalise') ?? true,
     commands: normaliseCommands(p, n),
     body: {
       ids: p.bool(b, 'ids', at) ?? d.ids,
