@@ -1,6 +1,7 @@
 // lib/core/widgets.dart plus the Material 3 pieces the screens use (Card, large app bar, navigation bar, FAB), sized as Flutter sizes them.
 import type { ReactNode } from 'react';
-import { Pressable, View, type ViewStyle } from 'react-native';
+import { Platform, Pressable, View, type ViewStyle } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from './icons';
 import type { IconName } from './icon-paths';
 import type { Colors } from './theme';
@@ -74,8 +75,8 @@ export function CheckCircle({ c, checked, color, enabled, onPress }: { c: Colors
 export function LargeAppBar({ c, top, title }: { c: Colors; top: number; title: string }) {
   return (
     <View style={{ height: top + 152, backgroundColor: c.surface, justifyContent: 'flex-end', alignItems: 'flex-start', paddingLeft: 16, paddingRight: 16, paddingBottom: 28 }}>
-      {/* measured: the title sits 1 px right and 2 px above Flutter's */}
-      <Txt v="headlineMedium" color={c.onSurface} style={{ transform: [{ translateX: -1 / 2.625 }, { translateY: 2 / 2.625 }] }}>
+      {/* measured on the Android emulator: the title sits 1 px right and 2 px above Flutter's (Android only, iOS has no hand nudge) */}
+      <Txt v="headlineMedium" color={c.onSurface} style={{ transform: Platform.OS === 'android' ? [{ translateX: -1 / 2.625 }, { translateY: 2 / 2.625 }] : [] }}>
         {title}
       </Txt>
     </View>
@@ -83,8 +84,28 @@ export function LargeAppBar({ c, top, title }: { c: Colors; top: number; title: 
 }
 
 
+/**
+ * Material elevation shadow (PhysicalShape -> Canvas.drawShadow).
+ * iOS: Flutter 3.50 draws with Impeller, DlDispatcherBase::drawShadow (impeller/display_list/dl_dispatcher.cc): one gaussian of the shape in
+ * shadowColor at alpha x 0.25 (SkShadowUtils' tonal formula keeps black at 0.25), moved down by dpr x elevation, blur radius
+ * kLightRadius x dpr x elevation (kLightRadius is the integer 800 / 600 = 1), radius -> sigma = radius / sqrt(3) + 0.5
+ * (impeller/geometry/sigma.h). Measured on the platform with a probe app (examples/streaks-expo/probe/shadow, elevations 2, 6 and 12 on
+ * the iPhone 16 simulator, not Streaks): alpha 0.25, offset = elevation pt, sigma = elevation / sqrt(3) + 0.5 pt, i.e. the engine behaves
+ * as dpr = 1 here (Canvas::drawShadow falls back to 1 when it has no metrics for view 0). React Native draws an iOS boxShadow as a CALayer
+ * shadow with shadowRadius = blurRadius / 2 (RCTBoxShadow.mm), hence blurRadius = 2 x sigma.
+ * Android: fitted to the original's shadow column on the emulator (one layer: alpha 0.28, 14.5 px down, sigma 11 px, spread -2 px);
+ * neither the native `elevation` nor the three kElevationToShadow[6] layers matched. Fitted for elevation 6 only.
+ */
+export function elevationShadow(elevation: number) {
+  if (Platform.OS === 'ios') {
+    const sigma = elevation / Math.sqrt(3) + 0.5;
+    return { offsetX: 0, offsetY: elevation, blurRadius: 2 * sigma, spreadDistance: 0, color: 'rgba(0,0,0,0.25)' };
+  }
+  return { offsetX: 0, offsetY: 5.5, blurRadius: 8.3, spreadDistance: -0.8, color: 'rgba(0,0,0,0.28)' };
+}
+
 /** FloatingActionButton.extended: 56 dp high, radius 16, 16 dp before the icon, 20 dp after the label, elevation 6. */
-export function ExtendedFab({ c, icon, label, onPress }: { c: Colors; icon: IconName; label: string; onPress: () => void }) {
+export function ExtendedFab({ c, icon, label, onPress }: { c: Colors; icon?: IconName; label: string; onPress: () => void }) {
   return (
     <Pressable
       onPress={onPress}
@@ -97,13 +118,11 @@ export function ExtendedFab({ c, icon, label, onPress }: { c: Colors; icon: Icon
         backgroundColor: c.primaryContainer,
         flexDirection: 'row',
         alignItems: 'center',
-        // Fitted to the original's shadow column on the emulator (one layer: alpha 0.28, 14.5 px down, sigma 11 px, spread -2 px).
-        // Neither the native `elevation` nor the three kElevationToShadow[6] layers matched: both were too dark.
-        boxShadow: [{ offsetX: 0, offsetY: 5.5, blurRadius: 8.3, spreadDistance: -0.8, color: 'rgba(0,0,0,0.28)' }],
+        boxShadow: [elevationShadow(6)],
       }}
     >
-      <Icon name={icon} color={c.onPrimaryContainer} />
-      <View style={{ width: 8 }} />
+      {icon && <Icon name={icon} color={c.onPrimaryContainer} />}
+      {icon && <View style={{ width: 8 }} />}
       <Txt v="labelLarge" color={c.onPrimaryContainer}>
         {label}
       </Txt>
@@ -129,11 +148,15 @@ export function NavigationBar({
   index: number;
   onSelect: (i: number) => void;
 }) {
+  // NavigationBar wraps its destinations in SafeArea (material/navigation_bar.dart): the bar is 68 dp plus the bottom inset.
+  // Android keeps 0 here: below Android 15 the system strip is reserved by the root layout (measured-on-emulator.md, rule 1).
+  const insets = useSafeAreaInsets();
+  const bottom = Platform.OS === 'ios' ? insets.bottom : 0;
   const labelBox = lineBox(roles.labelMedium.size * roles.labelMedium.height);
   const content = 32 + 4 + labelBox;
   const top = (68 - content) / 2;
   return (
-    <View style={{ backgroundColor: c.surfaceContainer }}>
+    <View style={{ backgroundColor: c.surfaceContainer, paddingBottom: bottom }}>
       <View style={{ height: 68, flexDirection: 'row' }}>
         {items.map((item, i) => {
           const sel = i === index;

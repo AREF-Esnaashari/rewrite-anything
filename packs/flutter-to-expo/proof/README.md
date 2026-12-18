@@ -33,3 +33,35 @@ exact fractional text boxes, the strikethrough, the fitted FAB shadow, the Yoga 
 New habit sheet (first draft ink 9.8 %). Rules: [`mappings/measured-on-emulator.md`](../mappings/measured-on-emulator.md).
 
 Reproduce: the command in [`examples/streaks-expo/MAPPING.md`](../../../examples/streaks-expo/MAPPING.md) (also run with `screens` empty for all four).
+
+## iOS (in progress, branch only; no ledger entry yet)
+
+The iOS surface is proved with `ios-proof.yml` on a hosted macOS runner (iPhone 16 simulator, iOS 26.5). The config is
+`examples/streaks-expo/rewrite-anything.ios.config.json`, and what it covers was written down before the runs in
+`examples/streaks-expo/PREREG-IOS.md`. The Flutter original is a debug build, because Flutter cannot build a release app for the
+simulator. Both apps run in capture mode: a steady caret, and no keyboard introduction or suggestions. With that, the original
+measured 0 px² of noise against itself on all three screens (3 captures per screen, branch run 50207581006).
+
+Not covered on iOS:
+
+- **stats.** The original can only be captured as a debug build, which paints an overflow indicator that a release build does not
+  (the 7-day bars overflow their box by 14 dp). Android, a release build, covers stats.
+- **The blinking caret.** Both sides show a steady caret in capture mode (`PREREG-IOS.md`).
+- Planted defects d6 and d7, which are on stats: not run on iOS.
+
+Newest branch run, 50226789053 (port at `b08bd840`, not a ledger run): **0 of 3 pass**.
+
+| Screen | Verdict | Ink match | Largest cluster | Where |
+|---|---|---|---|---|
+| today | fail | 96.31 % | 233 px² | the summary card's text (Display face) and the tile titles |
+| habit | close | 96.51 % | 766 px² | the stat tiles' numbers and labels, the title |
+| new | close | 99.33 % | 72 px² | frame check: "New habit" 3 pt wider, the merged field label, "Goal" clipped by the keyboard in Flutter's semantics |
+
+What is left is mostly text. Flutter's Skia draws SF from one optical size for each style (the 29 pt display face, or the default text face),
+while native text uses the optical size of its own point size, and React Native has no documented way to pin it. This is a real
+platform difference (see `docs/flutter.md`, "Why Flutter text and native text differ on iOS"), so these screens are reported as they
+are: no threshold, waiver or mask was changed. The FAB shadow now matches to within one level per channel, using the rule measured with
+the platform probe.
+
+Rules for iOS: [`mappings/ios-rules.md`](../mappings/ios-rules.md) and [`mappings/ios-original.md`](../mappings/ios-original.md).
+
