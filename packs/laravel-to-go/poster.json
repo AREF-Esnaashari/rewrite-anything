@@ -1,0 +1,7 @@
+{
+  "title": "Laravel to Go",
+  "subtitle": "A Laravel backend rewritten in Go: every answer, row, mail and permission checked against the original",
+  "from": { "label": "Laravel" },
+  "to": { "label": "Go" },
+  "status": "experimental"
+}
