@@ -7,6 +7,8 @@
 //                                              API_LEVEL EMU_TARGET EMU_ARCH EMU_PROFILE ImageOS ImageVersion
 //                                              PKG_JSON (the original's or port's package.json, may be '{}')
 //                                              ORIGINAL_GRADLE (the original's app/build.gradle at the pinned commit, may be missing)
+//                                              PKG_LOCK (the original's package-lock.json at the pinned commit, may be missing: then
+//                                              the declared ranges of package.json are written, marked "declared")
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -15,6 +17,8 @@ const VIEWS_PACKS = new Set(['android-views-to-compose']);
 const FLUTTER_PACKS = new Set(['expo-to-flutter', 'flutter-to-expo']);
 /** A bare React Native original ported to Expo: the original's React Native and the port's Expo and React Native. */
 const RN_TO_EXPO_PACKS = new Set(['react-native-to-expo']);
+/** An Ionic (Angular, Capacitor) original ported to Expo: the original's Ionic, Angular and Capacitor, the port's Expo and React Native. */
+const IONIC_PACKS = new Set(['ionic-to-expo']);
 
 /** First capture group of `re` in `text`, or 'unknown'. */
 const find = (text, re) => re.exec(text ?? '')?.[1] ?? 'unknown';
@@ -42,10 +46,25 @@ export function composePortStack(appGradle, rootGradle) {
   ];
 }
 
-export function ledgerStack({ pack, dep = {}, portDep = {}, originalGradle, portAppGradle, portRootGradle, env = {} }) {
+/** The installed version of `name` from an npm lockfile (v2/v3 `packages`), else its declared range marked as such. */
+export function resolvedVersion(name, dep = {}, lock) {
+  const v = lock?.packages?.[`node_modules/${name}`]?.version;
+  if (v) return v;
+  return dep[name] ? `${dep[name]} (declared)` : 'unknown';
+}
+
+export function ledgerStack({ pack, dep = {}, portDep = {}, lock, originalGradle, portAppGradle, portRootGradle, env = {} }) {
   const head = VIEWS_PACKS.has(pack)
     ? [...viewsOriginalStack(originalGradle), ...composePortStack(portAppGradle, portRootGradle)]
-    : RN_TO_EXPO_PACKS.has(pack)
+    : IONIC_PACKS.has(pack)
+      ? [
+          { id: 'ionic-angular', version: resolvedVersion('@ionic/angular', dep, lock) },
+          { id: 'angular', version: resolvedVersion('@angular/core', dep, lock) },
+          { id: 'capacitor', version: resolvedVersion('@capacitor/android', dep, lock) },
+          { id: 'expo', version: portDep.expo ?? 'unknown' },
+          { id: 'react-native-port', version: portDep['react-native'] ?? 'unknown' },
+        ]
+      : RN_TO_EXPO_PACKS.has(pack)
       ? [
           { id: 'react-native', version: dep['react-native'] ?? 'unknown' },
           { id: 'expo', version: portDep.expo ?? 'unknown' },
@@ -68,6 +87,7 @@ function main() {
   const e = process.env;
   const read = (f) => (f && fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : undefined);
   const dep = JSON.parse(read(e.PKG_JSON) ?? '{}').dependencies ?? {};
+  const lock = JSON.parse(read(e.PKG_LOCK) ?? '{}');
   const port = e.LEDGER_PORT_DIR ?? '';
   const portDep = JSON.parse(read(port && path.join(port, 'package.json')) ?? '{}').dependencies ?? {};
   const meta = {
@@ -83,6 +103,7 @@ function main() {
       pack: e.LEDGER_PACK,
       dep,
       portDep,
+      lock,
       originalGradle: read(e.ORIGINAL_GRADLE),
       portAppGradle: read(path.join(port, 'app/build.gradle.kts')),
       portRootGradle: read(path.join(port, 'build.gradle.kts')),
