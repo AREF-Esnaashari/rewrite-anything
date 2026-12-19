@@ -364,8 +364,15 @@ export function normalise(
       at: kind === 'text' && useLines && ink ? ink : undefined,
     });
     if (item.interactive && CONTROL_ROLES.includes(item.role)) {
-      const label = name || text;
-      controls.push(mk('control', compact(label), label));
+      // A field is known by its accessible name only; its value is compared as the value (`fieldFindings`). Keying an unnamed
+      // field by its value made an unlabelled select `extra` in the port and `missing` in the original (eleventh sample).
+      // A name that is only the field's own value (recordings made before field names followed the accessibility tree) is no name.
+      // Not for uiautomator: it lists an empty field's hint as its text, so there a name equal to the text is the placeholder.
+      const valueOnly = name !== '' && name === text && tree.source !== 'android-uiautomator';
+      const label = item.role === 'textbox' ? (valueOnly ? '' : name) : name || text;
+      // an unnamed field is paired with an unnamed field, never with an unnamed link or button
+      const key = item.role === 'textbox' && !label ? '\u0000field' : compact(label);
+      controls.push(mk('control', key, label));
     } else if (text) {
       texts.push(mk('text', compact(text), text));
     } else if (item.role === 'image') {
