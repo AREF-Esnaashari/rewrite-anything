@@ -45,6 +45,7 @@ import { uikit } from './detectors/uikit.js';
 import { vue } from './detectors/vue.js';
 import { vue2 } from './detectors/vue2.js';
 import { wordpress } from './detectors/wordpress.js';
+import { xamarinForms } from './detectors/xamarin-forms.js';
 import type { Detector } from './types.js';
 
 /**
@@ -60,6 +61,7 @@ for (const d of [
   flutter,
   jetpackCompose,
   androidViews,
+  xamarinForms,
   swiftui,
   uikit,
   // web
