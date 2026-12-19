@@ -1,0 +1,139 @@
+diff --git a/android/app/build.gradle b/android/app/build.gradle
+index 5f70743c..4aa10cfd 100644
+--- a/android/app/build.gradle
++++ b/android/app/build.gradle
+@@ -18,6 +18,9 @@ android {
+     }
+     buildTypes {
+         release {
++            // rewrite-anything proof: debug-signed and debuggable, so the seed can write the Preferences file with run-as
++            signingConfig = signingConfigs.debug
++            debuggable = true
+             minifyEnabled false
+             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+         }
+diff --git a/android/app/src/main/AndroidManifest.xml b/android/app/src/main/AndroidManifest.xml
+index ba2b7bcd..463b1010 100644
+--- a/android/app/src/main/AndroidManifest.xml
++++ b/android/app/src/main/AndroidManifest.xml
+@@ -18,6 +18,12 @@
+                 <action android:name="android.intent.action.MAIN" />
+                 <category android:name="android.intent.category.LAUNCHER" />
+             </intent-filter>
++            <intent-filter>
++                <action android:name="android.intent.action.VIEW" />
++                <category android:name="android.intent.category.DEFAULT" />
++                <category android:name="android.intent.category.BROWSABLE" />
++                <data android:scheme="ionicconf" />
++            </intent-filter>
+         </activity>
+ 
+         <provider
+diff --git a/src/app/app.component.ts b/src/app/app.component.ts
+index a4fc33ad..2b6169e6 100644
+--- a/src/app/app.component.ts
++++ b/src/app/app.component.ts
+@@ -41,6 +41,7 @@ import {
+ } from 'ionicons/icons';
+ 
+ import { UserService } from './providers/user.service';
++import { openRwaRoute } from './rwa-route';
+ 
+ type Appearance = 'system' | 'light' | 'dark';
+ 
+@@ -138,6 +139,7 @@ export class AppComponent implements OnInit {
+ 
+   ngOnInit(): void {
+     this.initializeApp();
++    openRwaRoute(this.router);
+     this.initializeAppearance();
+     this.checkLoginStatus();
+     this.listenForLoginEvents();
+diff --git a/src/app/rwa-route.ts b/src/app/rwa-route.ts
+new file mode 100644
+index 00000000..c1f7e4c2
+--- /dev/null
++++ b/src/app/rwa-route.ts
+@@ -0,0 +1,82 @@
++// rewrite-anything proof hook, added at build time (examples/ionic-conference-expo/original/original.patch). Not part of
++// the application: on a cold start from an ionicconf://<screen> link it opens that screen with the router, and for the
++// states that are not routes (the filter modal, the about popover, the side menu) it presses the same button a user
++// presses, so each screen can be captured on its own. A launch without such a link is left alone.
++import type { Router } from '@angular/router';
++import { NavigationEnd } from '@angular/router';
++import { App } from '@capacitor/app';
++import { filter, firstValueFrom } from 'rxjs';
++
++const ROUTES: Record<string, string> = {
++  tutorial: '/tutorial',
++  schedule: '/app/tabs/schedule',
++  'schedule-filter': '/app/tabs/schedule',
++  menu: '/app/tabs/schedule',
++  session: '/app/tabs/schedule/session/5',
++  speakers: '/app/tabs/speakers',
++  speaker: '/app/tabs/speakers/speaker-details/1',
++  about: '/app/tabs/about',
++  'about-popover': '/app/tabs/about',
++  login: '/login',
++  signup: '/signup',
++  support: '/support',
++  account: '/account',
++};
++
++/** The button pressed after the route is open (a selector inside the page on screen). Ionic moves aria-label from an
++ * ion-button to its inner native button, so a button is found by its icon. */
++const PRESS: Record<string, string> = {
++  'schedule-filter': 'ion-toolbar ion-button:has(ion-icon[name="options"])',
++  menu: 'ion-menu-button',
++  'about-popover': 'ion-toolbar ion-button:has(ion-icon[md="ellipsis-vertical"])',
++};
++
++const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
++
++/** The element on the page in front (Ionic keeps earlier pages in the DOM, hidden). */
++async function inFront(selector: string): Promise<HTMLElement | null> {
++  for (let i = 0; i < 100; i++) {
++    const pages = Array.from(document.querySelectorAll<HTMLElement>('.ion-page:not(.ion-page-hidden)'));
++    for (const page of pages.reverse()) {
++      const el = page.querySelector<HTMLElement>(selector);
++      if (el && el.offsetParent !== null) return el;
++    }
++    await sleep(100);
++  }
++  return null;
++}
++
++/** Until no page is entering or leaving (Ionic marks a page in a transition with these classes). */
++async function pagesSettled(): Promise<void> {
++  for (let i = 0; i < 100; i++) {
++    if (!document.querySelector('.ion-page-invisible')) return;
++    await sleep(100);
++  }
++}
++
++export async function openRwaRoute(router: Router): Promise<void> {
++  // Subscribe before the first await: the start-up navigation ('' to /tutorial) may end while the launch URL is read.
++  const firstNavigation = firstValueFrom(router.events.pipe(filter((e) => e instanceof NavigationEnd)));
++  const launch = await App.getLaunchUrl();
++  const url = launch?.url ?? '';
++  if (!url.startsWith('ionicconf://')) return;
++  const name = url.substring('ionicconf://'.length).replace(/^\/+/, '').replace(/[/?#].*$/, '');
++  const route = ROUTES[name];
++  if (!route) return;
++  // A second navigation started while the start-up page is still entering cuts its transition short and can leave the
++  // new page part-way through its slide (seen in runs 50374600854: login, signup and support moved down by 2 to 52 px in
++  // 1 of 5 captures). Navigate once the start-up page has entered, as a tap would.
++  await firstNavigation;
++  await pagesSettled();
++  await sleep(500);
++  await router.navigateByUrl(route, { replaceUrl: true });
++  const press = PRESS[name];
++  if (press) {
++    const el = await inFront(press);
++    // a popover is placed under its button: press once the page has stopped sliding in, as a finger would (run
++    // 50382248289: pressed mid-transition, the About popover opened over its button on one launch and under it on others)
++    await pagesSettled();
++    await sleep(500);
++    el?.click();
++  }
++}
