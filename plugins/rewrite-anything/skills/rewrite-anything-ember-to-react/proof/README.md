@@ -24,8 +24,10 @@ The hosted proof on `main` decides. Planted defects: [DEFECTS.md](DEFECTS.md), 1
 ## Known issue: showdown 2.1.0
 
 `npm audit` on the port lists GHSA-22g5-r2x5-97cx for `showdown` (stored cross-site scripting through table header ids, medium),
-no fixed release. The original uses the same version with the same default options, under which tables are not parsed. The port keeps
-2.1.0 because the proof compares the HTML it writes (`tpl.09`); a sanitiser is a separate, judged change.
+no fixed release. The port keeps 2.1.0, the original's version, because the proof compares the HTML it writes (`tpl.09`), and passes
+that HTML through DOMPurify before inserting it (`tpl.12`), which closes the injection path. With the sanitiser the hosted proof on its
+branch ([web-proof.yml run 50669117650](https://github.com/farisbasha/rewrite-anything/actions/runs/50669117650)) still passes
+**50 of 50**.
 
 ## Not covered
 
