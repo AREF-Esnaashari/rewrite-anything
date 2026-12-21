@@ -144,6 +144,7 @@ export const KINDS = [
       { from: 'angularjs', fromLabel: 'AngularJS', to: ['react'], packs: ['angularjs-to-react'] },
       { from: 'angularjs', fromLabel: 'AngularJS', to: ['angular'], packs: ['angularjs-to-angular'] },
       { from: 'jquery', fromLabel: 'jQuery', to: ['react'], packs: ['jquery-to-react'] },
+      { from: 'html', fromLabel: 'HTML site', to: ['react'], packs: ['html-to-react'] },
       { from: 'backbone', fromLabel: 'Backbone.js', to: ['react'], packs: ['backbone-to-react'] },
       { from: 'ember', fromLabel: 'Ember.js', to: ['react'], packs: ['ember-to-react'] },
       { from: 'react', fromLabel: 'React (Vite)', to: ['nextjs'], packs: ['react-vite-to-nextjs'] },
@@ -250,11 +251,11 @@ const slot = (id, size, label, lockupH = LOCKUP_H) => techSlot(id, { size, label
 /** The kind poster and what it claims (for the checks). */
 export function kindPoster(k, f, size = { w: 1280, h: 640 }) {
   const n = k.rows.length;
-  const plate = n >= 14 ? 17 : n >= 13 ? 18 : n >= 12 ? 19 : n >= 11 ? 21 : n >= 10 ? 23 : n >= 9 ? 25 : n >= 8 ? 27 : n >= 7 ? 30 : n >= 6 ? 34 : n >= 5 ? 40 : n >= 4 ? 44 : n >= 3 ? 50 : 60;
+  const plate = n >= 15 ? 16 : n >= 14 ? 17 : n >= 13 ? 18 : n >= 12 ? 19 : n >= 11 ? 21 : n >= 10 ? 23 : n >= 9 ? 25 : n >= 8 ? 27 : n >= 7 ? 30 : n >= 6 ? 34 : n >= 5 ? 40 : n >= 4 ? 44 : n >= 3 ? 50 : 60;
   const name = n >= 12 ? 12 : n >= 11 ? 13 : n >= 9 ? 14 : n >= 8 ? 15 : n >= 7 ? 16 : n >= 6 ? 17 : n >= 5 ? 19 : 22;
-  // six or seven rows take about the height of five, nine the height of eight, ten to fourteen the height of nine, so the card still fits the
+  // six or seven rows take about the height of five, nine the height of eight, ten to fifteen the height of nine, so the card still fits the
   // launch sizes (1200 x 627)
-  const base = n >= 14 ? 21 : n >= 13 ? 22 : n >= 12 ? 24 : n >= 11 ? 26 : n >= 10 ? 29 : n >= 9 ? 32 : n >= 8 ? 36 : n >= 7 ? 45 : n >= 6 ? 52 : n >= 5 ? 62 : n >= 4 ? 70 : n >= 3 ? 82 : 100;
+  const base = n >= 15 ? 20 : n >= 14 ? 21 : n >= 13 ? 22 : n >= 12 ? 24 : n >= 11 ? 26 : n >= 10 ? 29 : n >= 9 ? 32 : n >= 8 ? 36 : n >= 7 ? 45 : n >= 6 ? 52 : n >= 5 ? 62 : n >= 4 ? 70 : n >= 3 ? 82 : 100;
   // a footer legend (an owner's wording) takes LEGEND_PX: the rows give it up between them
   const legend = needsLegend(k.rows.flatMap((r) => [r.from, ...r.to]), `${k.head} ${k.sub}`);
   const rowH = legend ? base - Math.ceil(LEGEND_PX / n) : base;
@@ -296,7 +297,7 @@ export function overviewPoster(f, size = { w: 1280, h: 640 }) {
   // the two tallest columns share a grid row, so the grid is as short as it can be
   const GROUPS = [
     [
-      ['Web frontend', ['vue-to-react', 'vue2-to-vue3', 'angular-to-react', 'angular-to-vue', 'angularjs-to-react', 'angularjs-to-angular', 'jquery-to-react', 'backbone-to-react', 'ember-to-react', 'react-vite-to-nextjs', 'react-to-svelte', 'gatsby-to-nextjs', 'cra-to-vite', 'nuxt2-to-nuxt3']],
+      ['Web frontend', ['vue-to-react', 'vue2-to-vue3', 'angular-to-react', 'angular-to-vue', 'angularjs-to-react', 'angularjs-to-angular', 'jquery-to-react', 'html-to-react', 'backbone-to-react', 'ember-to-react', 'react-vite-to-nextjs', 'react-to-svelte', 'gatsby-to-nextjs', 'cra-to-vite', 'nuxt2-to-nuxt3']],
       ['Backend and API', ['express-to-fastify', 'express-to-hono', 'express-to-nestjs', 'nextjs-api-to-express', 'nextjs-api-to-fastify', 'nextjs-api-to-hono', 'spring-to-ktor', 'express-to-fastapi', 'spring-to-fastapi', 'aspnet-webapi2-to-aspnet-core']],
       ['Backend, to Rust and Go', ['express-to-axum', 'spring-to-axum', 'django-to-axum', 'flask-to-axum', 'laravel-to-axum', 'rails-to-axum', 'express-to-go', 'spring-to-go', 'laravel-to-go', 'django-to-go', 'rails-to-go']],
     ],
@@ -324,6 +325,8 @@ export function overviewPoster(f, size = { w: 1280, h: 640 }) {
   const tight = fit < 19;
   const dense = tallest >= 19;
   const denser = tallest >= 20;
+  // twenty-one rows (fifteen web packs): a 32 px headline, tighter columns and a smaller gap between the two grids (`densest`)
+  const densest = tallest >= 21;
   const plate = rowH - 4;
   const verified = Object.values(f.packs).filter((p) => p.verdict).length;
   const line = (id) => {
@@ -339,7 +342,7 @@ export function overviewPoster(f, size = { w: 1280, h: 640 }) {
   const col = (title, ids) => `<div class="col"><h2>${esc(title)}</h2><ul>${ids.map(line).join('')}</ul></div>`;
   const body = `<style>
 .ov{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:${tight ? 10 : 20}px ${20}px;margin-top:${tight ? 8 : 18}px}
-.col{background:var(--card);border:1px solid var(--card-line);border-radius:${T.radius.panel}px;padding:${denser ? '8px 18px 4px' : '12px 18px 6px'};color:var(--ink)}
+.col{background:var(--card);border:1px solid var(--card-line);border-radius:${T.radius.panel}px;padding:${densest ? '6px 18px 2px' : denser ? '8px 18px 4px' : '12px 18px 6px'};color:var(--ink)}
 .col h2{font-size:14px;font-weight:600;color:var(--mute);letter-spacing:0;margin-bottom:2px}
 .col ul{list-style:none}
 .col li{display:flex;align-items:center;gap:7px;height:${rowH}px;border-top:1px solid var(--line);font-size:15px${tight ? ';line-height:16px' : ''}}
@@ -352,11 +355,11 @@ export function overviewPoster(f, size = { w: 1280, h: 640 }) {
 .col h2+ul{margin-bottom:${dense ? 4 : 8}px}
 </style>${top('Migrations')}
 <div class="mid" style="padding:${denser ? 0 : dense ? 6 : 14}px 0 ${denser ? 0 : dense ? 6 : 14}px">
-<h1 data-box="head" style="font-size:${denser ? 36 : 42}px">${verified} verified migrations, from web to mobile.</h1>
+<h1 data-box="head" style="font-size:${densest ? 32 : denser ? 36 : 42}px">${verified} verified migrations, from web to mobile.</h1>
 <div class="ov" data-box="grid">
 ${GROUPS[0].map(([t, ids]) => col(t, ids)).join('\n')}
 </div>
-<div class="ov" style="margin-top:${dense ? 6 : 10}px">
+<div class="ov" style="margin-top:${densest ? 3 : dense ? 6 : 10}px">
 ${GROUPS[1].map(([t, ids]) => col(t, ids)).join('\n')}
 </div>
 </div>${foot('Numbers are checks, page states or screens that match, from attested runs in the proof ledger.')}`;
