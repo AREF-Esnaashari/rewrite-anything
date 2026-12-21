@@ -198,3 +198,22 @@ rendering (the port is a static single-page build, as the original), the address
 ## Amendments
 
 <!-- Empty until the port starts. Each change after that: date, what changed, why. Never change a criterion to fit a result. -->
+
+- 2026-12-21, during the port, no criterion changed: (1) SvelteKit 3 deprecates `goto`'s `replaceState` option for `replace`
+  (the `GotoOptions` type of 3.5.3); the port passes `replace`, where the criterion above says `replaceState` (PORT-LOG entry 9).
+  (2) The original renders the same `ArticleEditor` element for `editor` and `editor/:slug`; the port has one route folder for both,
+  `editor/[[slug]]` (an optional parameter), so the form keeps its state as in the original.
+  (3) The first hosted run of the planted defects (web-mutants, run 50692454292) was on a port whose forms used `value` with an
+  input handler; the criterion asks for `bind:value`. The forms were changed to `bind:value` (the tag field keeps its handler,
+  which splits the text) and the defects and the proof were run again on that port; the table in DEFECTS.md is the second run.
+- 2026-12-21, written after the planted-defect runs 50692454292, 50701014407 and 50711516138 had finished, no criterion changed:
+  this note replaces the last sentence of (3) above ("the table in DEFECTS.md is the second run"), which is kept as it was written.
+  In 50692454292 and 50701014407 the defect runner (`examples/conduit/mutants.sh`, not the judge) scored `auth-not-reactive`
+  `error`: with the defect the flow stops part-way (a later step finds nothing to act on), and the runner treated any missing
+  state as a failed capture without judging the states it had. In commit 2d1ee3e6 (before run
+  50711516138) the runner was changed to judge the states that were captured. That change turned `auth-not-reactive` from
+  `error` into caught, and changed no other row (the other nineteen rows of 50711516138 equal those of 50701014407). The catch
+  rests on three captured states that fail every check: `home-signed-in` (the state registered above), `home-signed-in-global`
+  and `favorite`; five later states (`user-menu`, `logout`, `editor`, `editor-error`, `editor-published`) were not captured.
+  The table in DEFECTS.md is run 50711516138. Known limit of the changed runner, disclosed and not used: its verdict would also
+  count a mutant whose ONLY failing states are not captured as caught; no row of this run is in that case.
