@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:d="http://schemas.microsoft.com/dotnet/2021/maui/design"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:local="clr-namespace:Xappy.ControlGallery" 
+    xmlns:app="clr-namespace:Xappy"
+    mc:Ignorable="d"
+    Title="UI Controls"
+    x:Class="Xappy.ControlGallery.IndexPage">
+
+    <ContentPage.BindingContext>
+        <local:IndexPageViewModel />
+    </ContentPage.BindingContext>
+
+    <ContentPage.Resources>
+        <!-- Xamarin.Forms applied a Layout's WidthRequest and HeightRequest to the area inside its Padding
+             (Layout.GetSizeRequest adds the padding after VisualElement.GetSizeRequest); in .NET MAUI they are the whole
+             size. The original's 200 x 60 with Padding 8 is 216 x 76 here. -->
+        <DataTemplate x:Key="ControlTemplate">
+
+            <Frame 
+                        HorizontalOptions="Start"
+                        VerticalOptions="Start"
+                        Padding="8"
+                        CornerRadius="8"
+                        WidthRequest="216"
+                        HeightRequest="76"
+                        BackgroundColor="White"
+                        BorderColor="{Binding GroupIndex,
+                        Converter={StaticResource IndexToColorConverter},
+                        ConverterParameter='ThemePrimary;ThemeSecondary;NeutralTertiary'}">
+                <Grid ColumnDefinitions="1*,5*">
+                    <!-- 32 wide does not fit the 1* column ((184 - 6) / 6 dp). Xamarin.Forms' Layout.LayoutChildIntoBoundingRegion
+                         cut a child to its cell; .NET MAUI's ComputeFrame keeps the desired width. Filling the column is the
+                         original's size. -->
+                    <Image Source="{Binding Icon}"
+                                   HeightRequest="32"
+                                   Aspect="AspectFit"
+                                   VerticalOptions="Center"
+                                   HorizontalOptions="Fill"
+                                   />
+                    <Label
+                                Grid.Column="1"
+                                InputTransparent="true"
+                                FontSize="10"
+                                TextColor="{AppThemeBinding 
+                                    Dark={StaticResource TextPrimaryColor_Dark},
+                                    Light={StaticResource TextPrimaryColor_Light}}"
+                                LineBreakMode="NoWrap"
+                                VerticalOptions="Center"
+                                Text="{Binding Title}"
+                                d:Text="Something Else" />
+                </Grid>
+                <Frame.GestureRecognizers>
+                    <TapGestureRecognizer
+                                Command="{Binding NavToDetailCommand, Source={
+                                    RelativeSource AncestorType={x:Type local:IndexPageViewModel}
+                                }}"
+                                CommandParameter="{Binding .}"/>
+                </Frame.GestureRecognizers>
+            </Frame>
+        </DataTemplate>
+
+        <!-- The same card for the two CollectionViews. Xamarin.Forms' Android CollectionView laid an item out over its whole
+             cell (ItemContentView.OnLayout ignores the item's options and size request); .NET MAUI arranges the item in the cell
+             by its options, so a Start, 60-high card stays 60 high. Fill without the height request is the original's layout. -->
+        <DataTemplate x:Key="CellTemplate">
+
+            <Frame 
+                        HorizontalOptions="Fill"
+                        VerticalOptions="Fill"
+                        Padding="8"
+                        CornerRadius="8"
+                        WidthRequest="216"
+                        BackgroundColor="White"
+                        BorderColor="{Binding GroupIndex,
+                        Converter={StaticResource IndexToColorConverter},
+                        ConverterParameter='ThemePrimary;ThemeSecondary;NeutralTertiary'}">
+                <Grid ColumnDefinitions="1*,5*">
+                    <!-- 32 wide does not fit the 1* column ((184 - 6) / 6 dp). Xamarin.Forms' Layout.LayoutChildIntoBoundingRegion
+                         cut a child to its cell; .NET MAUI's ComputeFrame keeps the desired width. Filling the column is the
+                         original's size. -->
+                    <Image Source="{Binding Icon}"
+                                   HeightRequest="32"
+                                   Aspect="AspectFit"
+                                   VerticalOptions="Center"
+                                   HorizontalOptions="Fill"
+                                   />
+                    <Label
+                                Grid.Column="1"
+                                InputTransparent="true"
+                                FontSize="10"
+                                TextColor="{AppThemeBinding 
+                                    Dark={StaticResource TextPrimaryColor_Dark},
+                                    Light={StaticResource TextPrimaryColor_Light}}"
+                                LineBreakMode="NoWrap"
+                                VerticalOptions="Center"
+                                Text="{Binding Title}"
+                                d:Text="Something Else" />
+                </Grid>
+                <Frame.GestureRecognizers>
+                    <TapGestureRecognizer
+                                Command="{Binding NavToDetailCommand, Source={
+                                    RelativeSource AncestorType={x:Type local:IndexPageViewModel}
+                                }}"
+                                CommandParameter="{Binding .}"/>
+                </Frame.GestureRecognizers>
+            </Frame>
+        </DataTemplate>
+
+        <Style TargetType="CollectionView">
+            <Setter Property="HeightRequest" Value="280"/>
+            <Setter Property="SelectionMode" Value="None"/>
+            <Setter Property="HorizontalScrollBarVisibility" Value="Never"/>
+            <Setter Property="VerticalScrollBarVisibility" Value="Never"/>
+            <Setter Property="ItemsLayout">
+                <Setter.Value>
+                    <GridItemsLayout
+                        Span="2" 
+                        HorizontalItemSpacing="10"
+                        VerticalItemSpacing="10"
+                        Orientation="Horizontal" />
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </ContentPage.Resources>
+
+    <ScrollView>
+        <StackLayout Padding="15">
+            
+            <Label Text="Layouts" Style="{StaticResource TextTitle}"/>
+
+            <ScrollView Orientation="Horizontal">
+                <ContentView>
+                    <app:GridLayout
+                        CellCount="2"
+                        Orientation="Horizontal"
+                        CellSpacing="8"
+                        Margin="0,0,0,40"
+                        BindableLayout.ItemsSource="{Binding Layouts}"
+                        BindableLayout.ItemTemplate="{StaticResource ControlTemplate}"/>
+                </ContentView>
+            </ScrollView>
+            
+            <Label x:Name="ViewsHeading" Text="Views" Style="{StaticResource TextTitle}"/>
+
+            <CollectionView
+                ItemsSource="{Binding Views}"
+                ItemTemplate="{StaticResource CellTemplate}"/>
+
+            <Label Text="Pages" Style="{StaticResource TextTitle}"/>
+
+            <CollectionView
+                ItemsSource="{Binding Pages}"
+                ItemTemplate="{StaticResource CellTemplate}"/>
+
+        </StackLayout>
+    </ScrollView>
+</ContentPage>

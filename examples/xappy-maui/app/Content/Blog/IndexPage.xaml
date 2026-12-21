@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+    Shell.TabBarIsVisible="{Binding AppModel.IsTabBarVisible}"
+    xmlns:blog="clr-namespace:Xappy.Content.Blog"
+    xmlns:dual="clr-namespace:Microsoft.Maui.Controls.Foldable;assembly=Microsoft.Maui.Controls.Foldable"
+    Style="{DynamicResource backgroundStyle}"
+    Title="Latest News"
+    x:Class="Xappy.Content.Blog.IndexPage">
+
+    <ContentPage.BindingContext>
+        <blog:BlogViewModel />
+    </ContentPage.BindingContext>
+
+    <ContentPage.Content>
+        <dual:TwoPaneView
+            PanePriority="Pane1"
+            TallModeConfiguration="SinglePane"
+            WideModeConfiguration="LeftRight"
+            MinWideModeWidth="800"
+            Pane1Length="3*"
+            Pane2Length="1*">
+            <dual:TwoPaneView.Pane1>
+                <RefreshView
+                    Command="{Binding RefreshCommand}"
+                    IsRefreshing="{Binding IsRefreshing}"
+                    >
+                    <CollectionView
+                        ItemsSource="{Binding Items}"
+                        SelectionMode="None">
+                        <CollectionView.ItemsLayout>
+                            <GridItemsLayout
+                            Orientation="Vertical"
+                            Span="2" />
+                        </CollectionView.ItemsLayout>
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate
+                            x:DataType="blog:BlogItem">
+                                <blog:BlogView>
+                                    <blog:BlogView.GestureRecognizers>
+                                        <TapGestureRecognizer
+                                            Command="{Binding NavigationCommand, Source={
+                                    RelativeSource AncestorType={x:Type blog:BlogViewModel}
+                                }}"
+                                            CommandParameter="{Binding .}"/>
+                                    </blog:BlogView.GestureRecognizers>
+                                </blog:BlogView>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                        <CollectionView.EmptyView>
+                            
+                            <!-- In .NET MAUI's FlexLayout a child's Margin counts twice: the engine adds it as the item's margin and measures the
+                                 child with IView.Measure, whose size includes the margin again (FlexLayout.AddFlexItem, SelfSizing). Xamarin.Forms
+                                 measured without it. Half the original's margin gives the original's positions and gaps. -->
+                            <FlexLayout Padding="30"
+                                        Direction="Column"
+                                        JustifyContent="Center"
+                                        VerticalOptions="Fill"
+                                        toolkit:StateContainer.CurrentState="{Binding MainState}"
+                            >
+                                <toolkit:StateContainer.StateViews>
+                                        <Label toolkit:StateView.StateKey="Loading"
+                                            Text="Loading..."
+                                            FontSize="48"
+                                            Margin="0,0,0,10"
+                                    />
+                                </toolkit:StateContainer.StateViews>
+                                <Label
+                                    Text="Oops, we don't have any blogs to show. Try refreshing."
+                                    FontSize="24"
+                                    Margin="0,0,0,10"
+                                    />
+                                <Button Text="Refresh"
+                                    Command="{Binding RefreshCommand}"/>
+                                
+                            </FlexLayout>
+                        </CollectionView.EmptyView>
+                    </CollectionView>
+                </RefreshView>
+            </dual:TwoPaneView.Pane1>
+        </dual:TwoPaneView>
+
+    </ContentPage.Content>
+</ContentPage>

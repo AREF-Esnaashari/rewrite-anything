@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Maui.MainTheme.Base sets android:textAllCaps to false for the whole theme. Xamarin.Forms' AppCompat theme left
+         it unset, so buttons and toolbar actions took capitals from their text appearances
+         (TextAppearance.AppCompat.Button, ...ActionBar.Menu) and other text did not. @null removes the theme value again. -->
+    <!-- The original set the window's status bar colour in MainActivity.OnCreate (SetStatusBarColor #fd7b38), and its
+         modal pages were views in that window. MAUI shows a modal page in a dialog window themed with
+         Maui.MainTheme.NoActionBar (ModalNavigationManager.Android.cs, ModalFragment), whose status bar is colorPrimaryDark.
+         This is MAUI's Maui.MainTheme.NoActionBar (src/Core/src/Platform/Android/Resources/values/styles.xml) with the
+         app's status bar colour added; an app resource replaces the library's style of the same name. -->
+    <style name="Maui.MainTheme.NoActionBar" parent="Maui.MainTheme">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="windowActionModeOverlay">true</item>
+        <item name="android:actionModeBackground">?attr/colorPrimary</item>
+        <item name="android:actionModeStyle">@style/ActionMode</item>
+        <item name="android:statusBarColor">@color/xappy_status_bar</item>
+    </style>
+
+    <style name="XappyTheme" parent="Maui.MainTheme.NoActionBar">
+        <item name="android:textAllCaps">@null</item>
+        <!-- Xamarin.Forms' toolbar was an AppCompat Toolbar with AppCompat text appearances; MAUI's is a MaterialToolbar,
+             whose title (TextAppearance.MaterialComponents.Headline6) and action items have Material letter spacing.
+             These are the AppCompat values again. -->
+        <item name="toolbarStyle">@style/XappyToolbar</item>
+        <item name="actionMenuTextAppearance">@style/TextAppearance.AppCompat.Widget.ActionBar.Menu</item>
+    </style>
+    <style name="XappyToolbar" parent="Widget.MaterialComponents.Toolbar">
+        <item name="titleTextAppearance">@style/TextAppearance.Widget.AppCompat.Toolbar.Title</item>
+        <item name="subtitleTextAppearance">@style/TextAppearance.Widget.AppCompat.Toolbar.Subtitle</item>
+    </style>
+
+    <!-- From Xamarin.Forms.Material.Android/Resources/values/styles.xml (Xamarin.Forms 5.0.0): the theme its Material
+         renderers wrapped their context in (MaterialContextThemeWrapper), and the styles they used. -->
+    <style name="XamarinFormsMaterialTheme" parent="Theme.MaterialComponents.DayNight.DarkActionBar">
+        <item name="materialButtonStyle">@style/XamarinFormsMaterialButton</item>
+    </style>
+    <style name="XamarinFormsMaterialButton" parent="Widget.MaterialComponents.Button">
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:minHeight">36dp</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingBottom">8dp</item>
+    </style>
+    <style name="XamarinFormsMaterialEntryFilled" parent="Widget.MaterialComponents.TextInputLayout.FilledBox">
+    </style>
+</resources>
