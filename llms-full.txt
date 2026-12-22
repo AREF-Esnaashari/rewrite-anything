@@ -16,8 +16,6 @@ rwa next                                       # after the commands setup prints
 <target>`, `next`). No `rwa` on PATH: write `npx -y rewrite-anything` in its place. Do not port by hand first. Ask the
 person only where `rwa next` says a person decides: approving the plan, a waiver, a relock.
 
-
-
 ## How it works
 
 rewrite-anything is a migration harness for coding agents: rules for every phase, a state file that says what to do
@@ -45,8 +43,6 @@ responses, database rows, emails and webhooks for backends. The judge config is 
 loosened threshold is refused until someone runs `rwa judge relock`, which is recorded in the journal and the
 hand-over. Locally, ordinary changes to the judge are refused or recorded; a determined agent on your own machine is
 only stopped by the CI run, where the judge comes from the base commit ([how strong each guardrail is](https://github.com/farisbasha/rewrite-anything/blob/main/docs/harness.md#how-strong-each-guardrail-is)).
-
-
 
 ## Docs
 
@@ -124,11 +120,6 @@ Bracketed ids are the gates `rwa` checks. `rwa rules show <id>` explains any rul
 
 ## Pack skill: rewrite-anything-android-views-to-compose
 
----
-name: rewrite-anything-android-views-to-compose
-description: Port a classic Android application (XML layouts, Activities and Fragments, Java or Kotlin, Support Library or AndroidX views) to Jetpack Compose one screen at a time, and check each screen against the original on an Android emulator with `rwa prove`. Use when asked to rewrite, migrate or modernise an Android Views application, or some of its screens, to Compose. Experimental, one application measured.
----
-
 # Android Views to Jetpack Compose, one checked screen at a time
 
 You port screens. The `rwa` CLI (rewrite-anything) checks them. A screen is done only when `rwa prove <screen>` prints **PASS**. Never
@@ -188,11 +179,6 @@ Ids are short; the full id is `android-views-to-compose/<id>`. Cite them in your
 
 ## Pack skill: rewrite-anything-android-views-to-flutter
 
----
-name: rewrite-anything-android-views-to-flutter
-description: Port a classic Android application (XML layouts, Activities and Fragments, Java or Kotlin, Support Library or AndroidX views) to Flutter one screen at a time, and check each screen against the original on an Android emulator with `rwa prove`. Use when asked to rewrite, migrate or move an Android Views application, or some of its screens, to Flutter.
----
-
 # Android Views to Flutter, one checked screen at a time
 
 You port screens. The `rwa` CLI (rewrite-anything) checks them. A screen is done only when `rwa prove <screen>` prints **PASS**. Never
@@ -251,11 +237,6 @@ Ids are short; the full id is `android-views-to-flutter/<id>`. Cite them in your
 ---
 
 ## Pack skill: rewrite-anything-angular-to-react
-
----
-name: rewrite-anything-angular-to-react
-description: Port an Angular (17 and later, standalone components and signals) app to React one route at a time and check each state against the Angular original in the same headless Chrome (pixel first, structure second). Use when asked to migrate, rewrite or port an Angular app to React, or to check a React page against an Angular page.
----
 
 # rewrite-anything pack: Angular to React, checked in the same browser
 
@@ -318,11 +299,6 @@ Pitfalls and rules with their evidence are in `mappings/`.
 
 ## Pack skill: rewrite-anything-angular-to-vue
 
----
-name: rewrite-anything-angular-to-vue
-description: Port an Angular app to Vue one screen at a time and check each screen against the original with rwa. Use when asked to rewrite, migrate or port an Angular app (or some of its screens) to Vue.
----
-
 # Angular to Vue
 
 Port an Angular application (standalone components or NgModules, services with DI, RxJS, the Angular `Router`, reactive forms,
@@ -380,11 +356,6 @@ Ids are short; the full id is `angular-to-vue/<id>`. Cite them in your mapping r
 
 ## Pack skill: rewrite-anything-angularjs-to-angular
 
----
-name: rewrite-anything-angularjs-to-angular
-description: Port an AngularJS (1.x) application to Angular one state at a time and check each state against the original with rwa. Use when asked to rewrite, migrate or upgrade an AngularJS application (or some of its screens) to Angular.
----
-
 # AngularJS to Angular
 
 Port an AngularJS 1.x application to current Angular (standalone components, signals, the `Router`, `HttpClient`) state by
@@ -438,11 +409,6 @@ Ids are short; the full id is `angularjs-to-angular/<id>`. Cite them in your map
 ---
 
 ## Pack skill: rewrite-anything-angularjs-to-react
-
----
-name: rewrite-anything-angularjs-to-react
-description: Port an AngularJS (1.x) app to React one state at a time and check each state, including typed forms, validation errors and key handlers, against the AngularJS original in the same headless Chrome. Use when asked to migrate, rewrite or port an AngularJS (angular.js, ui-router, ngRoute) app to React.
----
 
 # rewrite-anything pack: AngularJS to React, checked in the same browser
 
@@ -500,11 +466,6 @@ after a user action is invisible unless a flow state performs that action.
 
 ## Pack skill: rewrite-anything-angularjs-to-vue
 
----
-name: rewrite-anything-angularjs-to-vue
-description: Port an AngularJS app to Vue one screen at a time and check each screen against the original with rwa. Use when asked to rewrite, migrate or port an AngularJS app (or some of its screens) to Vue.
----
-
 # AngularJS to Vue
 
 Port an AngularJS 1.x application (components and controllers with `controllerAs`, services, ui-router states with `resolve`,
@@ -561,11 +522,6 @@ Ids are short; the full id is `angularjs-to-vue/<id>`. Cite them in your mapping
 ---
 
 ## Pack skill: rewrite-anything-aspnet-webapi2-to-aspnet-core
-
----
-name: rewrite-anything-aspnet-webapi2-to-aspnet-core
-description: Port an ASP.NET Web API 2 backend to ASP.NET Core one endpoint at a time and check each response against the original. Use when asked to rewrite, migrate or port an ASP.NET Web API 2 service (or some of its endpoints) to ASP.NET Core.
----
 
 # ASP.NET Web API 2 to ASP.NET Core
 
@@ -629,11 +585,6 @@ Ids are short; the full id is `aspnet-webapi2-to-aspnet-core/<id>`. Cite them in
 
 ## Pack skill: rewrite-anything-backbone-to-react
 
----
-name: rewrite-anything-backbone-to-react
-description: Port a Backbone.js application (views with events hashes, Underscore templates, models and collections synced with a REST API, a hash router) to React function components and check every state, typed fields, saved edits and deletes included, against the original in the same headless Chrome. Use when asked to migrate, rewrite or port a Backbone.js application to React.
----
-
 # rewrite-anything pack: Backbone.js to React, checked in the same browser
 
 Same capture and compare loop as `packs/vue-to-react/SKILL.md`; this file keeps what is specific to Backbone.
@@ -686,11 +637,6 @@ does not script.
 
 ## Pack skill: rewrite-anything-codeigniter-to-laravel
 
----
-name: rewrite-anything-codeigniter-to-laravel
-description: Port a CodeIgniter 3 backend to Laravel one endpoint at a time and check each response against the original. Use when asked to rewrite, migrate or port a CodeIgniter 3 service (or some of its endpoints) to Laravel.
----
-
 # CodeIgniter 3 to Laravel
 
 Port a CodeIgniter 3 application to Laravel controller by controller, keeping the HTML, the status codes, the cookies and the
@@ -734,11 +680,6 @@ Ids are short; the full id is `codeigniter-to-laravel/<id>`. Cite them in your m
 ---
 
 ## Pack skill: rewrite-anything-cra-to-vite
-
----
-name: rewrite-anything-cra-to-vite
-description: Move a Create React App application (react-scripts, CRACO or react-app-rewired) to Vite and check every state, sign-in and form flows included, against the original in the same headless Chrome. Use when asked to migrate, replace or port Create React App, react-scripts or CRACO to Vite, or to move its Jest tests to Vitest.
----
 
 # rewrite-anything pack: Create React App to Vite, checked in the same browser
 
@@ -800,11 +741,6 @@ hover and focus styles, scrolling, and any behaviour the flow does not script.
 
 ## Pack skill: rewrite-anything-django-to-axum
 
----
-name: rewrite-anything-django-to-axum
-description: Port a Django (django-ninja or Django REST style) JSON API to Rust with Axum, Tokio and sqlx one route group at a time, and check every response, database row, mail, webhook and permission against the original with `rwa prove api`. Use when asked to rewrite, migrate or port a Django or Python backend (or some of its routes) to Rust, Axum or Tokio.
----
-
 # Django to Axum
 
 You port a running Django service to Rust with Axum. The original keeps running as the reference; `rwa prove api`
@@ -864,11 +800,6 @@ and sends mail. `docs/api-proofs.md` in the rewrite-anything repository describe
 ---
 
 ## Pack skill: rewrite-anything-django-to-express
-
----
-name: rewrite-anything-django-to-express
-description: Port a Django Ninja (or Django REST style) JSON API to Express (TypeScript) one endpoint group at a time and prove it matches with rwa prove api. Use when asked to rewrite, migrate or port a Django backend (or some of its routes) to Express or Node.
----
 
 # Django to Express
 
@@ -930,11 +861,6 @@ See `checklists/` for the tickable lists and `mappings/README.md` for the rules 
 ---
 
 ## Pack skill: rewrite-anything-django-to-fastapi
-
----
-name: rewrite-anything-django-to-fastapi
-description: Port a Django Ninja or Django REST framework JSON API to FastAPI (psycopg or SQLAlchemy with Alembic) one endpoint group at a time and check every response, database row, mail and permission against the original with `rwa prove api`. Use when asked to rewrite, migrate or port a Django backend (or some of its routes) to FastAPI or Python async.
----
 
 # Django to FastAPI
 
@@ -1000,11 +926,6 @@ deletes. `docs/api-proofs.md` in the rewrite-anything repository describes the h
 ---
 
 ## Pack skill: rewrite-anything-django-to-go
-
----
-name: rewrite-anything-django-to-go
-description: Port a Django (django-ninja or Django REST style) JSON API to Go on the standard library's net/http with pgx one endpoint at a time, and check every response, database row, mail, webhook and permission against the original with `rwa prove api`. Use when asked to rewrite, migrate or port a Django or Python backend (or some of its endpoints) to Go.
----
 
 # Django to Go
 
@@ -1077,49 +998,37 @@ and sends mail. `docs/api-proofs.md` in the rewrite-anything repository describe
 
 ## Pack skill: rewrite-anything-django-to-laravel
 
----
-name: rewrite-anything-django-to-laravel
-description: Port a Django (django-ninja or Django REST style) JSON API to Laravel one endpoint at a time, and check every response, database row, mail, webhook and permission against the original with `rwa prove api`. Use when asked to rewrite, migrate or port a Django or Python backend (or some of its endpoints) to Laravel or PHP.
----
-
 # Django to Laravel
 
-You port a running Django service to Laravel (PHP): Laravel's router used only to match, one middleware in place of
-Laravel's defaults, Eloquent on Django's own tables. The original keeps running as the reference. `rwa prove api`
-replays one request corpus against both and compares status, headers, body, database rows, side effects (mail and
-webhooks) and the permission matrix. An endpoint is done when the same requests return the same answers from both
-services and the rows and side effects are the same.
-
-Status: experimental until a hosted CI run of the proof is on the ledger (see `proof/README.md`). The proof here was
-measured on one application: the Django Ninja RealWorld backend with mail and webhook side effects, PostgreSQL and 19
-routes. It does not cover the Django admin, Django REST framework serializers, CORS with an `Origin`, uploads,
-background jobs or performance.
+Port a Django service to Laravel (PHP) endpoint by endpoint, keeping the status codes, the JSON, the headers, the
+database rows and the side effects the same, and prove it with `rwa prove api`. This pack is pre-registered on the
+Django Ninja RealWorld original (Django 5.2, django-ninja, PostgreSQL, with mail and webhook side effects) and its port
+has not started: it lists what the original does around and inside its views that a Laravel port must keep; the
+Laravel rules come from the port log.
 
 ## Guardrails
 
-- Do not change the original service. It is the reference, mistakes included.
+- Do not change the original. It is the reference, mistakes included.
 - An endpoint is done only when the same request returns the same status, body, headers, rows and side effects from
   both sides.
 - Keep a `MAPPING.md` next to the port: every original file, the new file, every rule used.
 - Write the requests down before the port (`proof/PREREG.md`), and do not change them after it starts.
 - Keep the original's database schema: the port reads and writes Django's tables, not Laravel's conventions.
-- Switch off what Laravel adds that Django does not have: its global middleware, its JSON errors, Symfony's
-  `Cache-Control`, bcrypt, Eloquent's timestamps and whole-second dates.
 
 ## Method
 
 1. **Inventory.** List the URL patterns (`config/urls.py`, each app's `api.py`), the exception handlers, `MIDDLEWARE`
    in `config/settings.py`, the input schemas with their validators, the models' `save()` and managers, and every
-   call that sends mail or calls out (`mappings/original.md`).
-2. **Run the original** from its pinned commit with its own database, and keep its recorded answers.
-3. **Scaffold**: one `Route::any` per Django pattern and the pages (`routing.*`), one global middleware (`headers.*`),
-   the body reader and validators (`ninja.*`), the schema and the models (`data.*`), passwords and tokens
-   (`auth.*`), the side effects (`effects.*`), the Dockerfile (`build.*`).
-4. **Port one view** in the original's order: authentication, body, lookup, permission, write, side effect, answer
-   (`per-unit.*`).
-5. **Compare.** `npx rewrite-anything prove api --config <config>`; `--no-probes --noise-runs 0` for a fast loop.
-6. **Plant defects** one at a time and expect a finding; give every miss a reason (`proof/DEFECTS.md`).
-7. **Report.** Keep the report, the board, the port log and the defect table with the port.
+   call that sends mail or calls out.
+2. **Run the original once.** Build it from its pinned commit in Docker (`rig/Dockerfile.old` of the proof folder).
+3. **Port what Django does around the views first** (`mappings/original.md`): URL resolution, the error pages and the
+   middleware headers are most of what an unknown request sees.
+4. **Port one endpoint.** Read the view and everything it calls, then use `mappings/`.
+5. **Switch off Laravel's defaults that Django does not have.** Its global middleware (`TrimStrings`,
+   `ConvertEmptyStringsToNull`), the `web` group, its error pages and JSON errors, Symfony's default `Cache-Control`,
+   bcrypt and Eloquent's own timestamps all change answers or rows.
+6. **Compare.** Run `rwa prove api`; fix the port, never the original.
+7. **Report.** Keep the reports and the port log with the port.
 
 ## Rules in this pack
 
@@ -1132,27 +1041,10 @@ front matter (`when`, `level`, `check`, `evidence`) and every rule has an id; se
 | [checklists/per-unit.md](checklists/per-unit.md) | port, fix | all | `per-unit.*` (4) |
 | [checklists/pre-port.md](checklists/pre-port.md) | plan, scaffold | all | `pre-port.*` (4) |
 | [mappings/original.md](mappings/original.md) | plan, port, fix | routing, auth, errors, data, headers | `keep.*` (10) |
-| [mappings/routing.md](mappings/routing.md) | scaffold, port, fix | global, routing, errors | `routing.*` (5) |
-| [mappings/headers.md](mappings/headers.md) | port, fix | global, headers | `headers.*` (4) |
-| [mappings/ninja.md](mappings/ninja.md) | port, fix | handlers, validation, serialization | `ninja.*` (7) |
-| [mappings/auth.md](mappings/auth.md) | port, fix | auth | `auth.*` (4) |
-| [mappings/data.md](mappings/data.md) | scaffold, port, fix | data, query | `data.*` (10) |
-| [mappings/effects.md](mappings/effects.md) | port, fix | effects | `effects.*` (4) |
-| [mappings/build.md](mappings/build.md) | scaffold, prove | global, build | `build.*` (3) |
-
-## Where to run it
-
-Run the proof in containers on a CI runner or a throw-away host, not against production: the corpus writes, deletes
-and sends mail. `docs/api-proofs.md` in the rewrite-anything repository describes the hosted workflow.
 
 ---
 
 ## Pack skill: rewrite-anything-django-to-nestjs
-
----
-name: rewrite-anything-django-to-nestjs
-description: Port a Django backend to NestJS one endpoint at a time and check each response against the original. Use when asked to rewrite, migrate or port a Django service (or some of its endpoints) to NestJS.
----
 
 # Django to NestJS
 
@@ -1210,11 +1102,6 @@ matter (`when`, `level`, `check`, `evidence`) and every rule has an id; see `doc
 
 ## Pack skill: rewrite-anything-ember-to-react
 
----
-name: rewrite-anything-ember-to-react
-description: Port an Ember.js application (nested routes with model hooks and redirects, Ember Data with a custom adapter and serializer, services, helpers, classic and addon components) to React function components with React Router loaders and a small data layer, and check every state against the original in the same headless Chrome. Use when asked to migrate, rewrite or port an Ember.js application to React.
----
-
 # rewrite-anything pack: Ember.js to React, checked in the same browser
 
 Same capture and compare loop as `packs/vue-to-react/SKILL.md`; this file keeps what is specific to Ember.
@@ -1265,11 +1152,6 @@ the flow does not script.
 ---
 
 ## Pack skill: rewrite-anything-expo-to-compose
-
----
-name: rewrite-anything-expo-to-compose
-description: Port a React Native / Expo app to Jetpack Compose one screen at a time, proving each screen matches the original on a real Android device with `rwa prove` (pixel ink-match + uiautomator element frames in dp). Use when asked to rewrite, migrate or port an RN/Expo app (or some of its screens) to native Android / Jetpack Compose, or to check a Compose screen against an RN screen.
----
 
 # rewrite-anything pack: React Native to Jetpack Compose, one verified screen at a time
 
@@ -1350,11 +1232,6 @@ the stretched box and Compose the text box (fine). More: `checklists/prove-loop.
 
 ## Pack skill: rewrite-anything-expo-to-flutter
 
----
-name: rewrite-anything-expo-to-flutter
-description: Port a React Native / Expo app to Flutter one screen at a time, and check each screen against the original on a real Android device with `rwa prove` (pixel ink-match plus uiautomator element frames in dp). Use when asked to rewrite, migrate or port an RN/Expo app (or some of its screens) to Flutter, or to compare a Flutter screen with an RN screen.
----
-
 # rewrite-anything pack: React Native to Flutter, one checked screen at a time
 
 You port screens. The `rwa` CLI (rewrite-anything) checks them. A screen is done only when
@@ -1431,11 +1308,6 @@ Details: `checklists/prove-loop.md`, thresholds and their evidence: `checklists/
 
 ## Pack skill: rewrite-anything-expo-to-swiftui
 
----
-name: rewrite-anything-expo-to-swiftui
-description: Port a React Native / Expo app to SwiftUI one screen at a time, proving each screen matches the original on the iOS simulator with `rwa prove` (pixel ink-match + element frames). Use when asked to rewrite, migrate or port an RN/Expo app (or some of its screens) to native iOS / SwiftUI, or to check a SwiftUI screen against an RN screen.
----
-
 # rewrite-anything pack: React Native to SwiftUI, one verified screen at a time
 
 You port screens. The `rwa` CLI (rewrite-anything) checks them. A screen is done when
@@ -1508,11 +1380,6 @@ reports the stretched box and SwiftUI the glyph box (fine). One iteration takes 
 
 ## Pack skill: rewrite-anything-express-to-axum
 
----
-name: rewrite-anything-express-to-axum
-description: Port an Express (Node.js) backend to Rust with Axum, Tokio and sqlx one endpoint group at a time, and check every response, database row and permission against the original with `rwa prove api`. Use when asked to rewrite, migrate or port an Express or Node.js service (or some of its endpoints) to Rust, Axum or Tokio.
----
-
 # Express to Axum
 
 You port a running Express service to Rust with Axum. The original keeps running as the reference; `rwa prove api`
@@ -1584,11 +1451,6 @@ port names its lock file as `buildCache` so the hosted build reuses its dependen
 
 ## Pack skill: rewrite-anything-express-to-fastapi
 
----
-name: rewrite-anything-express-to-fastapi
-description: Port an Express backend to FastAPI one endpoint at a time and check each response against the original. Use when asked to rewrite, migrate or port an Express service (or some of its endpoints) to FastAPI.
----
-
 # Express to FastAPI
 
 You port a running Express service to FastAPI. The original keeps running as the reference; `rwa prove api` replays
@@ -1646,11 +1508,6 @@ Ids are short; the full id is `express-to-fastapi/<id>`. Cite them in your mappi
 
 ## Pack skill: rewrite-anything-express-to-fastify
 
----
-name: rewrite-anything-express-to-fastify
-description: Port an Express backend to Fastify one endpoint at a time and check every response and every database row against the original with `rwa prove api`. Use when asked to rewrite, migrate or port an Express service (or some of its endpoints) to Fastify.
----
-
 # Express to Fastify
 
 You port a running Express service to Fastify. The original keeps running as the reference; `rwa prove api`
@@ -1703,11 +1560,6 @@ deletes. `docs/api-proofs.md` in the rewrite-anything repository describes the h
 ---
 
 ## Pack skill: rewrite-anything-express-to-go
-
----
-name: rewrite-anything-express-to-go
-description: Port an Express backend to Go (standard library net/http, pgx, sqlc, log/slog) one endpoint group at a time and check every response and every database row against the original with `rwa prove api`. Use when asked to rewrite, migrate or port an Express (Node.js) service, or some of its endpoints, to Go.
----
 
 # Express to Go
 
@@ -1773,11 +1625,6 @@ deletes. `docs/api-proofs.md` in the rewrite-anything repository describes the h
 
 ## Pack skill: rewrite-anything-express-to-hono
 
----
-name: rewrite-anything-express-to-hono
-description: Port an Express backend to Hono one endpoint at a time and check every response and every database row against the original with `rwa prove api`. Use when asked to rewrite, migrate or port an Express service (or some of its endpoints) to Hono.
----
-
 # Express to Hono
 
 You port a running Express service to Hono. The original keeps running as the reference; `rwa prove api`
@@ -1839,11 +1686,6 @@ deletes. `docs/api-proofs.md` in the rewrite-anything repository describes the h
 
 ## Pack skill: rewrite-anything-express-to-nestjs
 
----
-name: rewrite-anything-express-to-nestjs
-description: Port an Express backend to NestJS one endpoint at a time and check every response and every database row against the original with `rwa prove api`. Use when asked to rewrite, migrate or port an Express service (or some of its endpoints) to NestJS.
----
-
 # Express to NestJS
 
 You port a running Express service to NestJS. The original keeps running as the reference; `rwa prove api`
@@ -1899,11 +1741,6 @@ deletes. `docs/api-proofs.md` in the rewrite-anything repository describes the h
 
 ## Pack skill: rewrite-anything-fastapi-to-axum
 
----
-name: rewrite-anything-fastapi-to-axum
-description: Port a FastAPI backend to Rust (Axum) one endpoint at a time and check each response against the original. Use when asked to rewrite, migrate or port a FastAPI service (or some of its endpoints) to Rust (Axum).
----
-
 # FastAPI to Rust (Axum)
 
 Port a FastAPI service to Rust on Axum route by route, keeping the status codes, the JSON, the headers and the database
@@ -1949,11 +1786,6 @@ front matter (`when`, `level`, `check`, `evidence`) and every rule has an id; se
 ---
 
 ## Pack skill: rewrite-anything-flask-to-axum
-
----
-name: rewrite-anything-flask-to-axum
-description: Port a Flask JSON API (webargs, marshmallow, flask-jwt-extended, SQLAlchemy) to Rust with Axum, Tokio and sqlx one view at a time, and check every response, database row and permission against the original with `rwa prove api`. Use when asked to rewrite, migrate or port a Flask or Python backend (or some of its endpoints) to Rust, Axum or Tokio.
----
 
 # Flask to Axum
 
@@ -2012,11 +1844,6 @@ deletes. `docs/api-proofs.md` in the rewrite-anything repository describes the h
 ---
 
 ## Pack skill: rewrite-anything-flask-to-fastapi
-
----
-name: rewrite-anything-flask-to-fastapi
-description: Port a Flask API to FastAPI one endpoint at a time and check every response and every database row against the original with `rwa prove api`. Use when asked to rewrite, migrate or port a Flask service (or some of its endpoints) to FastAPI.
----
 
 # Flask to FastAPI
 
@@ -2078,11 +1905,6 @@ In containers on a CI runner or a throw-away host, never against production: the
 
 ## Pack skill: rewrite-anything-flutter-to-expo
 
----
-name: rewrite-anything-flutter-to-expo
-description: Port a Flutter app to Expo (React Native) one screen at a time, and check each screen against the original on a real Android device with `rwa prove`. Use when asked to rewrite, migrate or port a Flutter app (or some of its screens) to Expo / React Native, or to compare an Expo screen with a Flutter screen. Experimental, the method is the reverse of the measured Expo-to-Flutter pack and has no measured proof yet.
----
-
 # rewrite-anything pack: Flutter to Expo, one checked screen at a time
 
 You port screens. The `rwa` CLI (rewrite-anything) checks them. A screen is done only when
@@ -2143,11 +1965,6 @@ the layout is right, report it as `close` instead of tuning against the diff.
 
 ## Pack skill: rewrite-anything-gatsby-to-nextjs
 
----
-name: rewrite-anything-gatsby-to-nextjs
-description: Port a Gatsby site (markdown blog or docs site) to a static Next.js export one page template at a time and check every page and every old address against the original with rwa. Use when asked to rewrite, migrate or port a Gatsby site (or some of its templates) to Next.js.
----
-
 # Gatsby to Next.js
 
 Port a Gatsby site to Next.js (App Router, `output: "export"`) template by template, keeping every page, its old address, the feed,
@@ -2192,11 +2009,6 @@ Ids are short; the full id is `gatsby-to-nextjs/<id>`. Cite them in your mapping
 ---
 
 ## Pack skill: rewrite-anything-html-to-react
-
----
-name: rewrite-anything-html-to-react
-description: Port a hand-written multi-page website (HTML files, one shared stylesheet set, plain JavaScript for menus, tabs, filters, forms and a gallery, no framework) to React with Vite and React Router, and check every page and every scripted state against the original in the same headless Chrome. Use when asked to migrate, rewrite or port a plain HTML, CSS and JavaScript site to React.
----
 
 # rewrite-anything pack: HTML, CSS and JavaScript to React, checked in the same browser
 
@@ -2249,11 +2061,6 @@ that follows the system setting, and any behaviour the flow does not script.
 
 ## Pack skill: rewrite-anything-ionic-to-expo
 
----
-name: rewrite-anything-ionic-to-expo
-description: Port an Ionic (Angular) app to Expo (React Native) one screen at a time and check each screen against the original with rwa. Use when asked to rewrite, migrate or port an Ionic (Angular) app (or some of its screens) to Expo (React Native).
----
-
 # Ionic (Angular) to Expo (React Native)
 
 You rebuild a hybrid application (Angular pages and Ionic web components drawn in the Android WebView, native features
@@ -2296,11 +2103,6 @@ Ids are short; the full id is `ionic-to-expo/<id>`. Cite them in your mapping ro
 ---
 
 ## Pack skill: rewrite-anything-jquery-to-react
-
----
-name: rewrite-anything-jquery-to-react
-description: Port a jQuery page or application (DOM handlers, AJAX, plugins such as DataTables, Bootstrap modals, date pickers) to React and check every state, typed forms, opened modals and validation messages included, against the original in the same headless Chrome. Use when asked to migrate, rewrite or port a jQuery application to React.
----
 
 # rewrite-anything pack: jQuery to React, checked in the same browser
 
@@ -2347,11 +2149,6 @@ A browser `alert()`, a file chooser, a download, hover and focus styles, and any
 ---
 
 ## Pack skill: rewrite-anything-laravel-to-axum
-
----
-name: rewrite-anything-laravel-to-axum
-description: Port a Laravel JSON API (form requests, Eloquent, API resources, a token guard, events and mail) to Rust with Axum, Tokio and sqlx one route at a time, and check every response, database row, mail, webhook and permission against the original with `rwa prove api`. Use when asked to rewrite, migrate or port a Laravel or PHP backend (or some of its routes) to Rust, Axum or Tokio.
----
 
 # Laravel to Axum
 
@@ -2414,11 +2211,6 @@ and sends mail. `docs/api-proofs.md` in the rewrite-anything repository describe
 ---
 
 ## Pack skill: rewrite-anything-laravel-to-express
-
----
-name: rewrite-anything-laravel-to-express
-description: Port a Laravel API to Express (TypeScript) one endpoint group at a time and prove it matches with rwa prove api. Use when asked to rewrite, migrate or port a Laravel backend (or some of its routes) to Express or Node.
----
 
 # Laravel to Express
 
@@ -2489,11 +2281,6 @@ Ids are short; the full id is `laravel-to-express/<id>`. Cite them in your mappi
 
 ## Pack skill: rewrite-anything-laravel-to-go
 
----
-name: rewrite-anything-laravel-to-go
-description: Port a Laravel JSON API (form requests, Eloquent, API resources, a token guard, events and mail) to Go with net/http and database/sql one route at a time, and check every response, database row, mail, webhook and permission against the original with `rwa prove api`. Use when asked to rewrite, migrate or port a Laravel or PHP backend (or some of its routes) to Go.
----
-
 # Laravel to Go
 
 You port a running Laravel service to Go. The original keeps running as the reference; `rwa prove api` replays one
@@ -2544,11 +2331,6 @@ Ids are short; the full id is `laravel-to-go/<id>`. Every file below starts with
 ---
 
 ## Pack skill: rewrite-anything-nextjs-api-to-express
-
----
-name: rewrite-anything-nextjs-api-to-express
-description: Extract the backend of a Next.js app (route handlers in app/api, pages/api, server actions, middleware, Auth.js sessions) into a standalone Express service in TypeScript and prove it behaves the same with `rwa prove api` (responses, database state, access matrix). Use when asked to move a Next.js app's API to Express, split the backend from a Next.js app, or serve a mobile client from a Next.js backend.
----
 
 # rewrite-anything pack: Next.js API to Express
 
@@ -2621,11 +2403,6 @@ Ids are short; the full id is `nextjs-api-to-express/<id>`. Cite them in your ma
 
 ## Pack skill: rewrite-anything-nextjs-api-to-fastify
 
----
-name: rewrite-anything-nextjs-api-to-fastify
-description: Extract the backend of a Next.js app (route handlers in app/api, pages/api, server actions, middleware, Auth.js sessions) into a standalone Fastify service in TypeScript and prove it behaves the same with `rwa prove api` (responses, database state, access matrix). Use when asked to move a Next.js app's API to Fastify, split the backend from a Next.js app, or serve a mobile client from a Next.js backend.
----
-
 # rewrite-anything pack: Next.js API to Fastify
 
 You move the server half of a Next.js app into a Fastify service. The original keeps running as the reference.
@@ -2696,11 +2473,6 @@ Ids are short; the full id is `nextjs-api-to-fastify/<id>`. Cite them in your ma
 ---
 
 ## Pack skill: rewrite-anything-nextjs-api-to-hono
-
----
-name: rewrite-anything-nextjs-api-to-hono
-description: Extract the backend of a Next.js app (route handlers in app/api, pages/api, server actions, middleware, Auth.js sessions) into a standalone Hono service in TypeScript and prove it behaves the same with `rwa prove api` (responses, database state, access matrix). Use when asked to move a Next.js app's API to Hono, split the backend from a Next.js app, or serve a mobile client from a Next.js backend.
----
 
 # rewrite-anything pack: Next.js API to Hono
 
@@ -2773,11 +2545,6 @@ Ids are short; the full id is `nextjs-api-to-hono/<id>`. Cite them in your mappi
 
 ## Pack skill: rewrite-anything-nextjs-pages-to-app-router
 
----
-name: rewrite-anything-nextjs-pages-to-app-router
-description: Move a Next.js application from the Pages Router (pages/, getServerSideProps, _app, _document, next/head, next/router, pages/api) to the App Router (app/, server components, layouts, the Metadata API, next/navigation, route handlers) and prove that its pages look the same and its endpoints answer the same. Use when asked to migrate, port or upgrade a Next.js Pages Router application to the App Router.
----
-
 # Next.js Pages Router to Next.js App Router
 
 Move the application route by route from `pages/` to `app/`, keeping every component, hook, model, style and text, and
@@ -2831,11 +2598,6 @@ Ids are short; the full id is `nextjs-pages-to-app-router/<id>`. Cite them in yo
 ---
 
 ## Pack skill: rewrite-anything-nextjs-to-expo
-
----
-name: rewrite-anything-nextjs-to-expo
-description: Port the front end of a Next.js (App Router) app to Expo Router one state at a time, and check each state against the original with `rwa web capture` and `rwa web compare` (structural comparison of texts, controls, order, geometry and colours). Use when asked to rewrite, migrate or port a Next.js app (or some of its pages) to Expo / React Native, or to check an Expo screen against a Next.js page.
----
 
 # rewrite-anything pack: Next.js to Expo, checked by structure
 
@@ -2917,11 +2679,6 @@ Ids are short; the full id is `nextjs-to-expo/<id>`. Cite them in your mapping r
 
 ## Pack skill: rewrite-anything-nextjs-to-laravel
 
----
-name: rewrite-anything-nextjs-to-laravel
-description: Port a full-stack Next.js App Router application (pages, layouts, server components, server actions, route handlers, middleware, a session cookie, a SQL database) into one Laravel application, and prove both halves against the original with the web proof (pages) and the API proof (endpoints and form submissions). Use when asked to migrate, rewrite or port a Next.js application to Laravel, or to check a Laravel port of one.
----
-
 # rewrite-anything pack: full-stack Next.js to Laravel
 
 One Laravel application replaces the whole Next.js application. Two judges decide: the web proof compares every page state in the same
@@ -2987,11 +2744,6 @@ scrolling and animation after the first frame, other browsers, load. Say so in t
 
 ## Pack skill: rewrite-anything-nuxt2-to-nuxt3
 
----
-name: rewrite-anything-nuxt2-to-nuxt3
-description: Port a server-rendered Nuxt 2 app (Vue 2, Vuex, fetch/asyncData, serverMiddleware, plugins, head) to Nuxt 3 (Vue 3, Pinia, useAsyncData, Nitro server routes, useHead, definePageMeta) one state at a time, and check each page in the same headless Chrome, with and without JavaScript, plus the server routes with an API proof. Use when asked to migrate, upgrade, rewrite or port a Nuxt 2 app to Nuxt 3.
----
-
 # rewrite-anything pack: Nuxt 2 to Nuxt 3, checked in the same browser and on the wire
 
 Same capture and compare loop as `packs/vue2-to-vue3/SKILL.md` (its component, router and store rules apply to the Vue part);
@@ -3050,11 +2802,6 @@ browser looks the same once settled: only `withoutJavaScript` shows it.
 
 ## Pack skill: rewrite-anything-rails-to-axum
 
----
-name: rewrite-anything-rails-to-axum
-description: Port a Ruby on Rails JSON API (Doorkeeper or Devise auth, CanCan abilities, jbuilder views, ActiveRecord callbacks) to Rust with Axum, Tokio and sqlx one action at a time, and check every response, database row and permission against the original with `rwa prove api`. Use when asked to rewrite, migrate or port a Rails or Ruby backend (or some of its endpoints) to Rust, Axum or Tokio.
----
-
 # Rails to Axum
 
 You port a running Rails API to Rust with Axum. The original keeps running as the reference; `rwa prove api` replays
@@ -3112,11 +2859,6 @@ deletes. `docs/api-proofs.md` in the rewrite-anything repository describes the h
 ---
 
 ## Pack skill: rewrite-anything-rails-to-express
-
----
-name: rewrite-anything-rails-to-express
-description: Port a Rails JSON API to Express (TypeScript) one controller at a time and prove it matches with rwa prove api. Use when asked to rewrite, migrate or port a Rails backend (or some of its API routes) to Express or Node.
----
 
 # Rails to Express
 
@@ -3184,11 +2926,6 @@ Ids are short; the full id is `rails-to-express/<id>`. Cite them in your mapping
 
 ## Pack skill: rewrite-anything-rails-to-go
 
----
-name: rewrite-anything-rails-to-go
-description: Port a Ruby on Rails JSON API (Doorkeeper, Devise, CanCan abilities, jbuilder views, ActiveRecord callbacks) to Go with net/http and database/sql one route at a time, and check every response, header, database row and permission against the original with `rwa prove api`. Use when asked to rewrite, migrate or port a Rails or Ruby backend (or some of its endpoints) to Go.
----
-
 # Ruby on Rails to Go
 
 You port a running Rails API to Go. The original keeps running as the reference; `rwa prove api` replays one request
@@ -3243,11 +2980,6 @@ Ids are short; the full id is `rails-to-go/<id>`. Every file below starts with f
 
 ## Pack skill: rewrite-anything-react-native-to-expo
 
----
-name: rewrite-anything-react-native-to-expo
-description: Port a bare React Native app to Expo one screen at a time and check each screen against the original with rwa. Use when asked to rewrite, migrate or port a bare React Native app (or some of its screens) to Expo.
----
-
 # bare React Native to Expo
 
 You move an old React Native CLI application (its own `android/` and `ios/` folders, community native modules, an old
@@ -3290,19 +3022,14 @@ Ids are short; the full id is `react-native-to-expo/<id>`. Cite them in your map
 | [checklists/done-when.md](checklists/done-when.md) | prove, signoff | all | `done-when.*` (4) |
 | [checklists/per-unit.md](checklists/per-unit.md) | port, fix | all | `per-unit.*` (4) |
 | [checklists/pre-port.md](checklists/pre-port.md) | plan, scaffold | all | `pre-port.*` (12) |
-| [mappings/native-modules.md](mappings/native-modules.md) | port, fix | native modules | `modules.*` (13) |
-| [mappings/navigation.md](mappings/navigation.md) | port, fix | navigation | `nav.*` (7) |
-| [mappings/system-bars.md](mappings/system-bars.md) | port, fix | layout, system bars | `system-bars.*` (6) |
-| [mappings/text.md](mappings/text.md) | port, fix, prove | text | `text.*` (4) |
+| [mappings/native-modules.md](mappings/native-modules.md) | port, fix | native modules | `modules.*` (12) |
+| [mappings/navigation.md](mappings/navigation.md) | port, fix | navigation | `nav.*` (6) |
+| [mappings/system-bars.md](mappings/system-bars.md) | port, fix | layout, system bars | `system-bars.*` (5) |
+| [mappings/text.md](mappings/text.md) | port, fix, prove | text | `text.*` (2) |
 
 ---
 
 ## Pack skill: rewrite-anything-react-to-svelte
-
----
-name: rewrite-anything-react-to-svelte
-description: Port a React web application (function components with hooks, context providers, React Router with nested routes and route state, controlled forms, keyed lists, React-only component libraries) to Svelte 5 with runes and SvelteKit, and check every state against the original in the same headless Chrome. Use when asked to migrate, rewrite or port a React application to Svelte or SvelteKit.
----
 
 # rewrite-anything pack: React to Svelte, checked in the same browser
 
@@ -3356,11 +3083,6 @@ behaviour the flow does not script.
 ---
 
 ## Pack skill: rewrite-anything-react-vite-to-nextjs
-
----
-name: rewrite-anything-react-vite-to-nextjs
-description: Port a React app built with Vite and react-router (a single-page app) to the Next.js App Router one route at a time and check each state against the Vite original in the same headless Chrome (pixel first, structure second). Use when asked to migrate, rewrite or port a Vite React app to Next.js, or to check a Next.js page against a Vite page.
----
 
 # rewrite-anything pack: React (Vite) to Next.js, checked in the same browser
 
@@ -3432,11 +3154,6 @@ Pitfalls and rules with their evidence are in `mappings/`.
 ---
 
 ## Pack skill: rewrite-anything-react-web-to-expo
-
----
-name: rewrite-anything-react-web-to-expo
-description: Port a React web app to Expo (React Native) one state at a time, and check each state against the web original with `rwa web capture` and `rwa web compare` (structural comparison of texts, controls, order, geometry and colours). Use when asked to rewrite, migrate or port a React web app (or some of its pages) to Expo / React Native, or to check an Expo screen against a web page.
----
 
 # rewrite-anything pack: React web to Expo, checked by structure
 
@@ -3534,11 +3251,6 @@ Ids are short; the full id is `react-web-to-expo/<id>`. Cite them in your mappin
 
 ## Pack skill: rewrite-anything-spring-to-axum
 
----
-name: rewrite-anything-spring-to-axum
-description: Port a Spring Boot (Java) REST backend to Rust with Axum, Tokio and sqlx one endpoint group at a time, and check every response, database row and permission against the original with `rwa prove api`. Use when asked to rewrite, migrate or port a Spring Boot, Spring MVC or Java service (or some of its endpoints) to Rust, Axum or Tokio.
----
-
 # Spring Boot to Axum
 
 You port a running Spring Boot service to Rust with Axum. The original keeps running as the reference; `rwa prove api`
@@ -3596,11 +3308,6 @@ deletes. `docs/api-proofs.md` in the rewrite-anything repository describes the h
 ---
 
 ## Pack skill: rewrite-anything-spring-to-fastapi
-
----
-name: rewrite-anything-spring-to-fastapi
-description: Port a Spring Boot (Java) REST backend to Python on FastAPI one endpoint group at a time, and check every response, header, database row and permission against the original with `rwa prove api`. Use when asked to rewrite, migrate or port a Spring Boot, Spring MVC or Spring Security service (or some of its endpoints) to Python, FastAPI or SQLAlchemy.
----
 
 # Spring Boot to FastAPI
 
@@ -3671,11 +3378,6 @@ deletes. `docs/api-proofs.md` in the rewrite-anything repository describes the h
 ---
 
 ## Pack skill: rewrite-anything-spring-to-go
-
----
-name: rewrite-anything-spring-to-go
-description: Port a Spring Boot REST backend to Go (standard library net/http, sqlc, log/slog) one endpoint at a time and check every response and every database row against the original with `rwa prove api`. Use when asked to rewrite, migrate or port a Spring Boot (Spring MVC, Spring Security, MyBatis or JPA) service to Go.
----
 
 # Spring Boot to Go
 
@@ -3748,11 +3450,6 @@ deletes. `docs/api-proofs.md` in the rewrite-anything repository describes the h
 
 ## Pack skill: rewrite-anything-spring-to-ktor
 
----
-name: rewrite-anything-spring-to-ktor
-description: Port a Spring Boot (Java) REST backend to Kotlin on Ktor one endpoint group at a time, and check every response, header, database row and permission against the original with `rwa prove api`. Use when asked to rewrite, migrate or port a Spring Boot, Spring MVC or Spring Security service (or some of its endpoints) to Kotlin, Ktor or Exposed.
----
-
 # Spring Boot to Kotlin Ktor
 
 You port a running Spring Boot service to Kotlin on Ktor, with Exposed for SQL. The original keeps running as the
@@ -3820,11 +3517,6 @@ deletes. `docs/api-proofs.md` in the rewrite-anything repository describes the h
 
 ## Pack skill: rewrite-anything-spring-to-nestjs
 
----
-name: rewrite-anything-spring-to-nestjs
-description: Port a Spring Boot REST backend to NestJS one endpoint at a time and check every response and every database row against the original with `rwa prove api`. Use when asked to rewrite, migrate or port a Spring Boot (Spring MVC, Spring Security, MyBatis or JPA) service to NestJS.
----
-
 # Spring Boot to NestJS
 
 You port a running Spring Boot service to NestJS. The original keeps running as the reference; `rwa prove api`
@@ -3890,11 +3582,6 @@ deletes. `docs/api-proofs.md` in the rewrite-anything repository describes the h
 
 ## Pack skill: rewrite-anything-symfony-to-laravel
 
----
-name: rewrite-anything-symfony-to-laravel
-description: Port a Symfony backend to Laravel one endpoint at a time and check each response against the original. Use when asked to rewrite, migrate or port a Symfony service (or some of its endpoints) to Laravel.
----
-
 # Symfony to Laravel
 
 Port a Symfony application to Laravel route by route, keeping the HTML, the status codes, the cookies and the database the same, and
@@ -3938,11 +3625,6 @@ Ids are short; the full id is `symfony-to-laravel/<id>`. Cite them in your mappi
 ---
 
 ## Pack skill: rewrite-anything-vue-to-react
-
----
-name: rewrite-anything-vue-to-react
-description: Port a Vue 3 app to React one route at a time and check each state against the Vue original in the same headless Chrome, with a pixel (replica) comparison first and a structural comparison (texts, controls, order, geometry, colours) as the fallback. Use when asked to migrate, rewrite or port a Vue (or Nuxt client side) app to React, or to check a React page against a Vue page.
----
 
 # rewrite-anything pack: Vue to React, checked in the same browser
 
@@ -4024,11 +3706,6 @@ Ids are short; the full id is `vue-to-react/<id>`. Cite them in your mapping row
 
 ## Pack skill: rewrite-anything-vue2-to-vue3
 
----
-name: rewrite-anything-vue2-to-vue3
-description: Port a Vue 2 app to Vue 3 (Composition API, Pinia, Vue Router 4, Vite) one state at a time and check each state, including component v-model, .sync, listeners, route guards and store actions, against the Vue 2 original in the same headless Chrome. Use when asked to migrate, upgrade, rewrite or port a Vue 2 app (Vuex, Vue Router 3, Vue CLI) to Vue 3.
----
-
 # rewrite-anything pack: Vue 2 to Vue 3, checked in the same browser
 
 Same capture and compare loop as `packs/vue-to-react/SKILL.md`; this file keeps what is specific to Vue 2 and Vue 3.
@@ -4090,11 +3767,6 @@ a flow state performs that input.
 
 ## Pack skill: rewrite-anything-wordpress-to-laravel
 
----
-name: rewrite-anything-wordpress-to-laravel
-description: Move a WordPress site (posts, pages, archives, feeds, sitemaps, menus, a classic theme) to a Laravel application with Blade views that no longer needs WordPress, and check every old address and every page against the running original. Use when asked to migrate, rewrite or port a WordPress site to Laravel, or to move a site off WordPress and keep PHP.
----
-
 # WordPress to Laravel
 
 Export the site's content once into the new application's own files, rebuild the theme's PHP templates as Blade views that write
@@ -4145,11 +3817,6 @@ Ids are short; the full id is `wordpress-to-laravel/<id>`. Cite them in your map
 ---
 
 ## Pack skill: rewrite-anything-wordpress-to-nextjs
-
----
-name: rewrite-anything-wordpress-to-nextjs
-description: Move a WordPress site (posts, pages, archives, feeds, sitemaps, menus, a classic theme) to a Next.js application that no longer needs WordPress, and check every old address and every page against the running original. Use when asked to migrate, rewrite or port a WordPress site to Next.js or React, or to move a site off WordPress.
----
 
 # WordPress to Next.js
 
@@ -4213,11 +3880,6 @@ Ids are short; the full id is `wordpress-to-nextjs/<id>`. Cite them in your mapp
 
 ## Pack skill: rewrite-anything-xamarin-forms-to-maui
 
----
-name: rewrite-anything-xamarin-forms-to-maui
-description: Port a Xamarin.Forms app to .NET MAUI one screen at a time and check each screen against the original with rwa. Use when asked to rewrite, migrate or port a Xamarin.Forms app (or some of its screens) to .NET MAUI.
----
-
 # Xamarin.Forms to .NET MAUI
 
 You move a Xamarin.Forms application (a shared project plus a classic Xamarin.Android head, `Xamarin.Forms` namespaces,
@@ -4267,9 +3929,6 @@ Ids are short; the full id is `xamarin-forms-to-maui/<id>`. Cite them in your ma
 
 # Use rewrite-anything with your agent
 
-
-
-
 **Using rewrite-anything on an app?** If you are a coding agent and the person named rewrite-anything (the npm package,
 this repository, or "rwa") to migrate, port, rewrite or upgrade an app, run two commands in that app's folder:
 
@@ -4281,8 +3940,6 @@ rwa next                                       # after the commands setup prints
 `setup` writes the rules for the agent you run in and prints the commands to run next (`assess`, `start --to
 <target>`, `next`). No `rwa` on PATH: write `npx -y rewrite-anything` in its place. Do not port by hand first. Ask the
 person only where `rwa next` says a person decides: approving the plan, a waiver, a relock.
-
-
 Your coding agent does the migration; rewrite-anything tells it what to do next and judges the result. Every agent
 talks to it the same way: the plain CLI (any agent with a shell can run `rwa next`) or the **MCP server** (`rwa mcp`,
 stdio), which mirrors the same commands.
@@ -4358,8 +4015,6 @@ responses, database rows, emails and webhooks for backends. The judge config is 
 loosened threshold is refused until someone runs `rwa judge relock`, which is recorded in the journal and the
 hand-over. Locally, ordinary changes to the judge are refused or recorded; a determined agent on your own machine is
 only stopped by the CI run, where the judge comes from the base commit ([how strong each guardrail is](harness.md#how-strong-each-guardrail-is)).
-
-
 
 ## Set it up yourself
 
