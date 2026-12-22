@@ -122,7 +122,7 @@ Written while porting, not after. Card `harness/contrib/pack/3-port.md`.
     overrides css-what ^8.1.0 and minimatch ^11.0.8 (build-time packages, as `examples/streaks-expo` does). Proved by the ledger run.
 
 24. (22 Dec) The ledger run of 18 Dec (50351291496) is 1 of 13 screens and 0 of 13 checkpoints. Measured on a diagnostic branch
-    whose text matched (`rn-expo/hinted-text`, not merged: React Native built from source with 0.63's text rules): `day-empty` still failed at 91.69 % ink with every pixel below the status bar identical
+    whose text matched (React Native built from source with 0.63's text rules, adopted in entry 27): `day-empty` still failed at 91.69 % ink with every pixel below the status bar identical
     (run 50992521180). The 2160 differing pixels were rows 126 and 127: the proof's pixel_6 mask is 48 dp (126 px), the bar is
     48.76 dp (128 px), so the last two rows of the status-bar strip are compared (issue #898). There the port drew the window's
     teal and the original each screen's `StatusBar backgroundColor` (system-bars.04, "not compared" was wrong). Change: the
@@ -142,6 +142,26 @@ Written while porting, not after. Card `harness/contrib/pack/3-port.md`.
     Port as of this entry (run 51013981440, light): 4 of 13 screens (export, tips, tip-not-feeling-well, ventilation), 0 of 13
     checkpoints; every other result is text width (text.01) or the keyboard inset (system-bars.05).
 
+27. (22 Dec) **Decision reversed: the port restores React Native 0.63's text rules with a source patch.** On 18 Dec main decided
+    against emulating the old text engine (text.01 a known difference). The owner asked for this migration to be proven, so the
+    port now builds React Native 0.88.2 from source (`expo-build-properties` `android.buildReactNativeFromSource`) with
+    `patches/react-native+0.88.2.patch` (applied by `patch-package` on install). Each hunk restores one 0.63 Android behaviour
+    and cites its source: `CustomStyleSpan.kt` without `isLinearText` and `ReactEditText.kt` without the subpixel and linear
+    flags (text.01, 0.63 set no linear flag anywhere), Yoga text nodes rounded to the nearest pixel (text.04,
+    `ReactYogaConfigProvider` and `ReactShadowNodeImpl.dispatchUpdates` of 0.63), `keyboardDidShow` only above 60 dp
+    (system-bars.05, `ReactRootView` 0.63). No value in it comes from a capture. Measured step by step, light, all screens and
+    flows: stock port 1 of 13 / 0 of 13 (ledger 50351291496); text flags + keyboard 8 / 8 (run 50983195699); + Yoga rounding
+    9 / 10 (50992521180); + entry 24 (status-bar strip) 12 / 13 (51001588040); + entries 25 and 26 13 / 13 and 13 / 13 with the
+    noise floor 100 % (51014001624). Dark at that point: 13 / 13 screens, 12 / 13 checkpoints (51014022339, entry 28). The
+    source build adds about 25 minutes to a hosted build. Captures were looked at only to find each cause (crops of the frames
+    named above); the changes take their values from the sources cited.
+28. (22 Dec) Dark `new-person` 03-name-typed: the only difference was the text cursor (3 x 52 px, 156 px², run 51014022339): the
+    original's theme is `Theme.AppCompat.Light.NoActionBar` with no night variant, so its cursor takes AppCompat's light accent
+    in both appearances; Expo's DayNight `AppTheme` takes the dark accent. Change: a config plugin sets `colorAccent` and
+    `colorControlActivated` to `@color/accent_material_light`, the original theme's value (system-bars.06). Runs on
+    `rn-expo/rn063-text` (all screens and flows, noise floor on): light 13 / 13 screens, 13 / 13 checkpoints (51027535699), dark
+    13 / 13, 13 / 13 (51027556472); planted defects 14 of 16 caught (51027577529, DEFECTS.md).
+
 ## Turned into rules
 
 - pre-port.05: from entry 1
@@ -153,14 +173,16 @@ Written while porting, not after. Card `harness/contrib/pack/3-port.md`.
 - nav.04: from entries 11 and 12
 - nav.07: from entry 12
 - system-bars.03: from entry 13
-- text.01: from entries 14 and 17 (a known difference, not a fix; main decided against emulating the old engine)
+- text.01: from entries 14 and 17; since entry 27 restored by the source patch
 - modules.12: from entry 16
 - system-bars.02: from entry 17 (modals)
 - system-bars.03: corrected by entry 18
-- system-bars.05: from entry 18 (known difference)
+- system-bars.05: from entry 18; since entry 27 restored by the source patch
 - system-bars.04: rewritten by entry 24
 - modules.13: from entry 25
 - text.03: from entry 26
+- text.04: from entry 27
+- system-bars.06: from entry 28
 
 ## Not turned into rules
 
