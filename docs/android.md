@@ -58,8 +58,13 @@ app data is reachable through `adb shell run-as` only if the APKs are debuggable
 
 Elements are labelled nodes (content description, else text) in dp. An RN Pressable is one element whose label
 joins its child texts with ", "; give the Compose clickable the same `contentDescription`. A page kept mounted
-under a transparent-modal page is dropped when an earlier (front-most) full-screen sibling covers it
-(heuristic, seen on react-native-screens only). The system bars are not in the One UI dump: their heights come
+under another full-screen page is dropped: the page in front is the later child in the application's view tree
+(`dumpsys activity top`, the order Android draws a ViewGroup's children), because uiautomator's own order differs
+between frameworks (react-native-screens lists the front-most screen first, a Xamarin.Forms modal comes after the page
+it covers). The base rule: an earlier (front-most) full-screen sibling covers the later siblings (heuristic, seen on
+react-native-screens). The view tree changes the result only when it puts a later page in front: that page then covers
+the other pages and the siblings listed after it, and the siblings listed before it stay. When the tree agrees with the
+base rule, cannot be read or does not order the pages, the base rule applies unchanged. The system bars are not in the One UI dump: their heights come
 from `dumpsys window`.
 
 ## Emulator and CI
