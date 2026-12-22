@@ -1079,7 +1079,7 @@ and sends mail. `docs/api-proofs.md` in the rewrite-anything repository describe
 
 ---
 name: rewrite-anything-django-to-laravel
-description: Port a Django backend to Laravel one endpoint at a time and check each response against the original. Use when asked to rewrite, migrate or port a Django service (or some of its endpoints) to Laravel.
+description: Port a Django (django-ninja or Django REST style) JSON API to Laravel one endpoint at a time, and check every response, database row, mail, webhook and permission against the original with `rwa prove api`. Use when asked to rewrite, migrate or port a Django or Python backend (or some of its endpoints) to Laravel or PHP.
 ---
 
 # Django to Laravel
