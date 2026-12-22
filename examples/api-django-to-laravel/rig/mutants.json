@@ -1,0 +1,206 @@
+{
+  "schema": "rewrite-anything/seeded-defect-patches@0",
+  "pair": "django->laravel",
+  "root": ".",
+  "note": "One planted defect per entry: in port/<file> the text `old` (exactly once) becomes `new`. Run with scripts/api-proof/mutants.mjs. Each is a mistake a Laravel port of a Django service makes by keeping a Laravel, Symfony or Eloquent default, or a Django behaviour dropped (PREREG.md lists them with their predicted results).",
+  "defects": [
+    {
+      "id": "laravel-404-json",
+      "defect": "an unknown path rendered by Laravel's own exception handler, which answers {\"message\": \"Not Found\"} to a request that accepts JSON, instead of Django's HTML 404 page",
+      "file": "app/Django/Errors.php",
+      "old": "            if ($e instanceof NotFoundHttpException) {\n                return Pages::notFoundPage();\n            }",
+      "new": "            if ($e instanceof NotFoundHttpException) {\n                return null;\n            }",
+      "expectedCaught": true
+    },
+    {
+      "id": "method-first-routes",
+      "defect": "routes registered per method (Route::match with the view's methods, as Route::get, Route::put and Route::delete do), so DELETE /api/articles/feed reaches the {slug} route instead of Django's 405",
+      "file": "app/Django/Urls.php",
+      "old": "        Route::any($path, function (Request $request) use ($views) {",
+      "new": "        Route::match(array_keys($views), $path, function (Request $request) use ($views) {",
+      "expectedCaught": true
+    },
+    {
+      "id": "allow-with-head",
+      "defect": "the 405 page lists the methods Laravel's MethodNotAllowedHttpException names, HEAD included with every GET",
+      "file": "app/Django/Urls.php",
+      "old": "                return Pages::notAllowed(array_keys($views));",
+      "new": "                return Pages::notAllowed(array_merge(array_keys($views), isset($views['GET']) ? ['HEAD'] : []));",
+      "expectedCaught": true
+    },
+    {
+      "id": "laravel-middleware-defaults",
+      "defect": "Laravel's default TrimStrings and ConvertEmptyStringsToNull run on the request and the body is read through $request->json(), so \"\" arrives as null",
+      "file": "app/Ninja/Input.php",
+      "old": "        $raw = $request->getContent();",
+      "new": "        $request = (new \\Illuminate\\Foundation\\Http\\Middleware\\TrimStrings)->handle($request, fn ($r) => (new \\Illuminate\\Foundation\\Http\\Middleware\\ConvertEmptyStringsToNull)->handle($r, fn ($r2) => $r2));\n        $raw = $request->getContent() === '' ? '' : json_encode($request->json()->all());",
+      "expectedCaught": true
+    },
+    {
+      "id": "input-json-content-type",
+      "defect": "the body read with $request->input(), which reads JSON only when the content type says JSON",
+      "file": "app/Ninja/Input.php",
+      "old": "        $raw = $request->getContent();",
+      "new": "        $raw = $request->input() === [] ? '' : json_encode($request->input());",
+      "expectedCaught": true
+    },
+    {
+      "id": "cache-control-default",
+      "defect": "Symfony's Cache-Control: no-cache, private left on every response",
+      "file": "app/Django/DjangoMiddleware.php",
+      "old": "        $h->remove('Cache-Control');\n",
+      "new": "",
+      "expectedCaught": true
+    },
+    {
+      "id": "no-content-type-204",
+      "defect": "the 204 of a delete sent as Symfony prepares it, without Content-Type",
+      "file": "app/Django/DjangoMiddleware.php",
+      "old": "        if ($response->getStatusCode() === 204) {\n            $h->set('Content-Type', Pages::HTML);\n        }\n",
+      "new": "",
+      "expectedCaught": true
+    },
+    {
+      "id": "bcrypt-hasher",
+      "defect": "passwords hashed with Laravel's Hash::make (bcrypt) instead of pbkdf2_sha256",
+      "file": "app/Auth/Passwords.php",
+      "old": "        $iterations = (int) (getenv('PBKDF2_ITERATIONS') ?: 1000000);",
+      "new": "        return \\Illuminate\\Support\\Facades\\Hash::make($password);\n        $iterations = (int) (getenv('PBKDF2_ITERATIONS') ?: 1000000);",
+      "expectedCaught": true
+    },
+    {
+      "id": "eloquent-second-dates",
+      "defect": "the Article model keeps Laravel's default $dateFormat (Y-m-d H:i:s), so created and updated are written in whole seconds",
+      "file": "app/Models/Article.php",
+      "old": "    protected $dateFormat = 'Y-m-d H:i:s.uP';\n",
+      "new": "",
+      "expectedCaught": true
+    },
+    {
+      "id": "carbon-json-dates",
+      "defect": "times written by Carbon's default JSON form (six fraction digits) instead of Django's milliseconds",
+      "file": "app/Support/Time.php",
+      "old": "        $micro = (int) $t->format('u');",
+      "new": "        return $t->format('Y-m-d\\TH:i:s.u\\Z');\n        $micro = (int) $t->format('u');",
+      "expectedCaught": true
+    },
+    {
+      "id": "query-builder-window",
+      "defect": "limit and offset passed to the query builder as they are: it clamps a negative offset to 0 and ignores a negative limit, where Django's slice raises (500)",
+      "file": "app/Ninja/Input.php",
+      "old": "        if ($offset < 0 || $offset + $limit < 0) {\n            throw new \\RuntimeException('Negative indexing is not supported.');\n        }\n\n        return $offset + $limit > $offset;",
+      "new": "        return true;",
+      "expectedCaught": true
+    },
+    {
+      "id": "jwt-error-required-401",
+      "defect": "a bad token on a required route answers the 401 JSON instead of Django's HTML 500 page",
+      "file": "app/Auth/TokenAuth.php",
+      "old": "            throw new RuntimeException('jwt-ninja APIError: invalid token');",
+      "new": "            Pages::unauthorized();",
+      "expectedCaught": true
+    },
+    {
+      "id": "jwt-error-optional-401",
+      "defect": "a bad token on a pass_even route answers 401 instead of reading the request as anonymous",
+      "file": "app/Auth/TokenAuth.php",
+      "old": "        return $token === null ? null : self::authenticate($token);",
+      "new": "        return $token === null ? null : (self::authenticate($token) ?? Pages::unauthorized());",
+      "expectedCaught": true
+    },
+    {
+      "id": "follow-direction-reversed",
+      "defect": "the follow row is written with the follower in from_user_id (the pivot keys of followers() swapped)",
+      "file": "app/Models/User.php",
+      "old": "'accounts_user_followers', 'from_user_id', 'to_user_id'",
+      "new": "'accounts_user_followers', 'to_user_id', 'from_user_id'",
+      "expectedCaught": true
+    },
+    {
+      "id": "session-not-stored",
+      "defect": "a token is issued without its jwt_ninja_session row",
+      "file": "app/Auth/Tokens.php",
+      "old": "        $session = Session::create([",
+      "new": "        $session = new Session([",
+      "expectedCaught": true
+    },
+    {
+      "id": "comment-hard-delete",
+      "defect": "a deleted comment is removed from the table instead of stamped",
+      "file": "app/Http/Controllers/Comments.php",
+      "old": "        $c->retire();",
+      "new": "        $c->delete();",
+      "expectedCaught": true
+    },
+    {
+      "id": "vary-cookie-dropped",
+      "defect": "the article list answers without Vary: Cookie",
+      "file": "app/Http/Controllers/Articles.php",
+      "old": "        DjangoMiddleware::patchVary($response, 'Cookie');\n",
+      "new": "",
+      "expectedCaught": true
+    },
+    {
+      "id": "mail-to-own-comment",
+      "defect": "the article author is mailed about their own comment",
+      "file": "app/Support/Effects.php",
+      "old": "        if ((int) $owner->id === (int) $commenter->id) {\n            return;\n        }\n",
+      "new": "",
+      "expectedCaught": true
+    },
+    {
+      "id": "str-slug",
+      "defect": "slugs made with Laravel's Str::slug instead of Django's slugify",
+      "file": "app/Support/Text.php",
+      "old": "        $ascii = preg_replace('/[^\\x00-\\x7F]/', '', Normalizer::normalize($value, Normalizer::FORM_KD));",
+      "new": "        return \\Illuminate\\Support\\Str::slug($value);\n        $ascii = preg_replace('/[^\\x00-\\x7F]/', '', Normalizer::normalize($value, Normalizer::FORM_KD));",
+      "expectedCaught": false,
+      "missReason": "Every title of the corpus is ASCII letters, digits and spaces (Test Article r1), where both give the same slug."
+    },
+    {
+      "id": "trailing-slash-matches",
+      "defect": "no guard for a trailing slash, so Laravel's matcher answers /api/tags/ like /api/tags",
+      "file": "app/Django/DjangoMiddleware.php",
+      "old": "        $response = ($path !== '/' && str_ends_with($path, '/')) ? Pages::notFoundPage() : $next($request);",
+      "new": "        $response = $next($request);",
+      "expectedCaught": false,
+      "missReason": "No request of the corpus or the probes ends in a slash."
+    },
+    {
+      "id": "webhook-no-throw",
+      "defect": "the webhook's answer is not checked (Http::post without throw()), so a failing hook no longer fails the request",
+      "file": "app/Support/Effects.php",
+      "old": "\n            ->throw();",
+      "new": ";",
+      "expectedCaught": false,
+      "missReason": "The HTTP sink always answers 200."
+    },
+    {
+      "id": "byte-length-username",
+      "defect": "max_length of the username counted with strlen() (bytes) instead of mb_strlen()",
+      "file": "app/Ninja/Input.php",
+      "old": "        return mb_strlen($s, 'UTF-8');",
+      "new": "        return strlen($s);",
+      "expectedCaught": false,
+      "missReason": "No request sends a username of 31 to 60 characters with non-ASCII letters, so bytes and characters agree (the too-long probe sends 300 ASCII characters)."
+    },
+    {
+      "id": "iso-always-millis",
+      "defect": "a time is always written with three fraction digits, also when its microsecond is 0 (Django then writes none)",
+      "file": "app/Support/Time.php",
+      "old": "        if ($micro === 0) {",
+      "new": "        if (false) {",
+      "expectedCaught": false,
+      "missReason": "About one timestamp in a million falls on a whole second, so a run almost never writes one."
+    },
+    {
+      "id": "cors-origin-not-echoed",
+      "defect": "Access-Control-Allow-Origin: * is not sent for a request with an Origin",
+      "file": "app/Django/DjangoMiddleware.php",
+      "old": "        if ($request->headers->has('Origin')) {\n            self::setDefault($response, 'Access-Control-Allow-Origin', '*');\n        }\n",
+      "new": "",
+      "expectedCaught": false,
+      "missReason": "No request of the corpus sends an Origin header, so neither side sends Access-Control-Allow-Origin."
+    }
+  ]
+}
