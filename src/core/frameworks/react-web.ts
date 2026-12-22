@@ -1,7 +1,7 @@
-import fs from "node:fs";
-import path from "node:path";
+import fs from 'node:fs';
+import path from 'node:path';
 
-import { readText } from "../assess/detect.js";
+import { readText } from '../assess/detect.js';
 import {
   allDeps,
   cleanVersion,
@@ -14,26 +14,11 @@ import {
   scanEnv,
   scanHeavyDeps,
   scanUploads,
-} from "./common.js";
-import type {
-  AdapterDetection,
-  Discovery,
-  Evidence,
-  FrameworkAdapter,
-  PageRoute,
-  Param,
-} from "./types.js";
-import {
-  CODE_EXTS,
-  listFiles,
-  loadSources,
-  manifestLine,
-  matchBracket,
-  type Src,
-  splitTop,
-} from "./util.js";
+} from './common.js';
+import type { AdapterDetection, Discovery, Evidence, FrameworkAdapter, PageRoute, Param } from './types.js';
+import { CODE_EXTS, listFiles, loadSources, manifestLine, matchBracket, type Src, splitTop } from './util.js';
 
-type RouterKind = PageRoute["router"];
+type RouterKind = PageRoute['router'];
 
 interface RNode {
   path?: string;
@@ -47,16 +32,7 @@ interface RNode {
   at: Evidence;
   src: Src;
 }
-interface FrameworkRouteNode {
-  path?: string;
-  index: boolean;
-  file?: string;
-  layoutFile?: string;
-  prefix?: string;
-  children: FrameworkRouteNode[];
-  at: Evidence;
-  src: Src;
-}
+
 function parseFrameworkRouteCall(
   s: string,
   start: number,
@@ -66,7 +42,7 @@ function parseFrameworkRouteCall(
   if (!match) return;
 
   const name = match[1];
-  const open = start + match[0].lastIndexOf("(");
+  const open = start + match[0].lastIndexOf('(');
   const close = matchBracket(s, open);
 
   if (close < 0) return;
@@ -77,10 +53,7 @@ function parseFrameworkRouteCall(
     end: close + 1,
   };
 }
-function frameworkArg(
-  s: string,
-  arg: [number, number] | undefined,
-): string | undefined {
+function frameworkArg(s: string, arg: [number, number] | undefined): string | undefined {
   if (!arg) return undefined;
   return s.slice(arg[0], arg[1]).trim();
 }
@@ -89,7 +62,7 @@ function parseFrameworkRoutes(
   root: string,
   start: number,
   end: number,
-  parentPath = "",
+  parentPath = '',
   layouts: string[] = [],
 ): PageRoute[] {
   const pages: PageRoute[] = [];
@@ -98,8 +71,7 @@ function parseFrameworkRoutes(
   const resolveFile = (file: string) =>
     path.posix.normalize(path.posix.join(path.posix.dirname(s.rel), file));
 
-  const readString = (value: string | undefined) =>
-    value ? unquote(value) : undefined;
+  const readString = (value: string | undefined) => (value ? unquote(value) : undefined);
 
   while (i < end) {
     if (/\s|,/.test(s.text[i])) {
@@ -107,7 +79,7 @@ function parseFrameworkRoutes(
       continue;
     }
 
-    const spread = s.text.startsWith("...", i);
+    const spread = s.text.startsWith('...', i);
     if (spread) i += 3;
 
     const call = parseFrameworkRouteCall(s.text, i);
@@ -122,7 +94,7 @@ function parseFrameworkRoutes(
 
     const firstValue = readString(first);
 
-    if (call.name === "route" && firstValue && second) {
+    if (call.name === 'route' && firstValue && second) {
       const component = readString(second);
 
       if (component) {
@@ -131,10 +103,10 @@ function parseFrameworkRoutes(
         pages.push({
           ...s.ev(i),
           route,
-          router: "react-router-framework",
+          router: 'react-router-framework',
           params: paramsOfPath(route),
-          rendering: "unknown",
-          runtime: "unknown",
+          rendering: 'unknown',
+          runtime: 'unknown',
           layouts,
           componentFile: resolveFile(component),
           tags: [],
@@ -142,50 +114,33 @@ function parseFrameworkRoutes(
       }
     }
 
-    if (call.name === "index" && firstValue) {
+    if (call.name === 'index' && firstValue) {
       pages.push({
         ...s.ev(i),
-        route: parentPath || "/",
-        router: "react-router-framework",
-        params: paramsOfPath(parentPath || "/"),
-        rendering: "unknown",
-        runtime: "unknown",
+        route: parentPath || '/',
+        router: 'react-router-framework',
+        params: paramsOfPath(parentPath || '/'),
+        rendering: 'unknown',
+        runtime: 'unknown',
         layouts,
         componentFile: resolveFile(firstValue),
-        tags: ["index"],
+        tags: ['index'],
       });
     }
 
-    if (
-      (call.name === "layout" || call.name === "prefix") &&
-      firstValue &&
-      second
-    ) {
+    if ((call.name === 'layout' || call.name === 'prefix') && firstValue && second) {
       const arrayStart = call.args[1][0];
       const arrayEnd = call.args[1][1];
 
-      const open = s.text.indexOf("[", arrayStart);
+      const open = s.text.indexOf('[', arrayStart);
       const close = matchBracket(s.text, open);
 
       if (open >= 0 && close > open && close <= arrayEnd) {
-        const nextPath =
-          call.name === "prefix" ? join(parentPath, firstValue) : parentPath;
+        const nextPath = call.name === 'prefix' ? join(parentPath, firstValue) : parentPath;
 
-        const nextLayouts =
-          call.name === "layout"
-            ? [...layouts, resolveFile(firstValue)]
-            : layouts;
+        const nextLayouts = call.name === 'layout' ? [...layouts, resolveFile(firstValue)] : layouts;
 
-        pages.push(
-          ...parseFrameworkRoutes(
-            s,
-            root,
-            open + 1,
-            close,
-            nextPath,
-            nextLayouts,
-          ),
-        );
+        pages.push(...parseFrameworkRoutes(s, root, open + 1, close, nextPath, nextLayouts));
       }
     }
 
@@ -203,13 +158,8 @@ const unquote = (v: string): string | undefined => {
   return m ? m[2] : undefined;
 };
 
-function parseObjectRoute(
-  s: Src,
-  from: number,
-  to: number,
-  depth: number,
-): RNode | undefined {
-  const open = s.text.indexOf("{", from);
+function parseObjectRoute(s: Src, from: number, to: number, depth: number): RNode | undefined {
+  const open = s.text.indexOf('{', from);
   if (open < 0 || open >= to || depth > 12) return undefined;
   const close = matchBracket(s.text, open);
   if (close < 0) return undefined;
@@ -230,34 +180,31 @@ function parseObjectRoute(
     const key = km[2] ?? km[3];
     const vStart = a + km[0].length;
     const value = s.text.slice(vStart, b).trim();
-    if (key === "path") {
+    if (key === 'path') {
       const u = unquote(value);
       if (u !== undefined) {
         node.path = u;
         looksLikeRoute = true;
       }
-    } else if (key === "index") {
-      node.index = value === "true";
+    } else if (key === 'index') {
+      node.index = value === 'true';
       looksLikeRoute = looksLikeRoute || node.index;
-    } else if (key === "element") {
+    } else if (key === 'element') {
       node.hasElement = true;
       const m = /^<\s*([A-Z][\w.]*)/.exec(value);
       if (m) node.component = m[1];
-    } else if (key === "Component") {
+    } else if (key === 'Component') {
       node.hasElement = true;
-      node.component = value.replace(/\W.*$/, "");
-    } else if (key === "lazy") {
+      node.component = value.replace(/\W.*$/, '');
+    } else if (key === 'lazy') {
       node.hasElement = true;
       const m = /import\(\s*['"]([^'"]+)['"]\s*\)/.exec(value);
       if (m) node.lazyFile = m[1];
-    } else if (key === "loader") node.loader = true;
-    else if (key === "action") node.action = true;
-    else if (key === "children" && value.startsWith("[")) {
-      const arrEnd = matchBracket(
-        s.text,
-        vStart + s.text.slice(vStart).indexOf("["),
-      );
-      const arrStart = vStart + s.text.slice(vStart).indexOf("[");
+    } else if (key === 'loader') node.loader = true;
+    else if (key === 'action') node.action = true;
+    else if (key === 'children' && value.startsWith('[')) {
+      const arrEnd = matchBracket(s.text, vStart + s.text.slice(vStart).indexOf('['));
+      const arrStart = vStart + s.text.slice(vStart).indexOf('[');
       if (arrEnd > 0)
         for (const [ca, cb] of splitTop(s.text, arrStart + 1, arrEnd - 1)) {
           const child = parseObjectRoute(s, ca, cb, depth + 1);
@@ -265,9 +212,7 @@ function parseObjectRoute(
         }
     }
   }
-  return looksLikeRoute || node.children.length || node.hasElement
-    ? node
-    : undefined;
+  return looksLikeRoute || node.children.length || node.hasElement ? node : undefined;
 }
 
 function parseRouteArray(s: Src, openIdx: number): RNode[] {
@@ -285,25 +230,21 @@ function parseRouteArray(s: Src, openIdx: number): RNode[] {
 // JSX routes: <Route path="/x" element={<X />}> ... </Route>  (react-router, wouter)
 // -------------------------------------------------------------------------------------------
 
-function readTag(
-  t: string,
-  i: number,
-): { end: number; selfClosing: boolean } | undefined {
+function readTag(t: string, i: number): { end: number; selfClosing: boolean } | undefined {
   let depth = 0;
   let k = i + 1;
   while (k < t.length) {
     const ch = t[k];
     if (ch === '"' || ch === "'") {
       k++;
-      while (k < t.length && t[k] !== ch && t[k] !== "\n") k++;
-    } else if (ch === "`") {
+      while (k < t.length && t[k] !== ch && t[k] !== '\n') k++;
+    } else if (ch === '`') {
       const e = matchTemplate(t, k);
       k = e;
       continue;
-    } else if (ch === "{") depth++;
-    else if (ch === "}") depth--;
-    else if (ch === ">" && depth === 0)
-      return { end: k + 1, selfClosing: t[k - 1] === "/" };
+    } else if (ch === '{') depth++;
+    else if (ch === '}') depth--;
+    else if (ch === '>' && depth === 0) return { end: k + 1, selfClosing: t[k - 1] === '/' };
     k++;
   }
   return undefined;
@@ -311,7 +252,7 @@ function readTag(
 
 function matchTemplate(t: string, i: number): number {
   i++;
-  while (i < t.length && t[i] !== "`") i += t[i] === "\\" ? 2 : 1;
+  while (i < t.length && t[i] !== '`') i += t[i] === '\\' ? 2 : 1;
   return i + 1;
 }
 
@@ -336,12 +277,9 @@ function parseJsxRoutes(s: Src): RNode[] {
     if (!tagEnd) continue;
     const tag = s.text.slice(m.index, tagEnd.end);
     const node: RNode = {
-      path: attr(tag, "path"),
+      path: attr(tag, 'path'),
       index: /\bindex\b(?!\s*=\s*\{?\s*false)/.test(
-        tag.replace(
-          /\b(?:path|element|component|Component)\s*=\s*(?:\{[\s\S]*?\}|"[^"]*"|'[^']*')/g,
-          "",
-        ),
+        tag.replace(/\b(?:path|element|component|Component)\s*=\s*(?:\{[\s\S]*?\}|"[^"]*"|'[^']*')/g, ''),
       ),
       loader: /\bloader\s*=/.test(tag),
       action: /\baction\s*=/.test(tag),
@@ -367,10 +305,10 @@ function parseJsxRoutes(s: Src): RNode[] {
 // -------------------------------------------------------------------------------------------
 
 function join(parent: string, p: string | undefined): string {
-  if (!p) return parent || "/";
-  if (p.startsWith("/")) return p;
-  const base = parent === "/" ? "" : parent;
-  return `${base}/${p}`.replace(/\/+/g, "/");
+  if (!p) return parent || '/';
+  if (p.startsWith('/')) return p;
+  const base = parent === '/' ? '' : parent;
+  return `${base}/${p}`.replace(/\/+/g, '/');
 }
 
 const paramsOfPath = (route: string): Param[] => {
@@ -378,28 +316,18 @@ const paramsOfPath = (route: string): Param[] => {
   for (const m of route.matchAll(/:([A-Za-z_]\w*)(\?)?|\*([A-Za-z_]\w*)?/g))
     out.push(
       m[1]
-        ? { name: m[1], kind: m[2] ? "optional-catch-all" : "dynamic" }
-        : { name: m[3] ?? "splat", kind: "catch-all" },
+        ? { name: m[1], kind: m[2] ? 'optional-catch-all' : 'dynamic' }
+        : { name: m[3] ?? 'splat', kind: 'catch-all' },
     );
-  return out.map((p) =>
-    p.kind === "optional-catch-all"
-      ? { name: p.name, kind: "dynamic" as const }
-      : p,
-  );
+  return out.map((p) => (p.kind === 'optional-catch-all' ? { name: p.name, kind: 'dynamic' as const } : p));
 };
 
-function resolveImport(
-  root: string,
-  from: string,
-  spec: string,
-): string | undefined {
+function resolveImport(root: string, from: string, spec: string): string | undefined {
   let base: string;
-  if (spec.startsWith("."))
-    base = path.posix.join(path.posix.dirname(from), spec);
-  else if (spec.startsWith("@/") || spec.startsWith("~/"))
-    base = `src/${spec.slice(2)}`;
+  if (spec.startsWith('.')) base = path.posix.join(path.posix.dirname(from), spec);
+  else if (spec.startsWith('@/') || spec.startsWith('~/')) base = `src/${spec.slice(2)}`;
   else return undefined;
-  for (const e of ["", ...CODE_EXTS, ...CODE_EXTS.map((x) => `/index${x}`)]) {
+  for (const e of ['', ...CODE_EXTS, ...CODE_EXTS.map((x) => `/index${x}`)]) {
     const f = base + e;
     try {
       if (fs.statSync(path.join(root, f)).isFile()) return f;
@@ -412,14 +340,10 @@ function resolveImport(
 
 function importMap(s: Src): Map<string, string> {
   const out = new Map<string, string>();
-  for (const m of s.text.matchAll(
-    /\bimport\s+([\w$]+)\s*(?:,\s*\{[^}]*\})?\s*from\s*['"]([^'"]+)['"]/g,
-  ))
+  for (const m of s.text.matchAll(/\bimport\s+([\w$]+)\s*(?:,\s*\{[^}]*\})?\s*from\s*['"]([^'"]+)['"]/g))
     out.set(m[1], m[2]);
-  for (const m of s.text.matchAll(
-    /\bimport\s*(?:[\w$]+\s*,\s*)?\{([^}]*)\}\s*from\s*['"]([^'"]+)['"]/g,
-  ))
-    for (const part of m[1].split(",")) {
+  for (const m of s.text.matchAll(/\bimport\s*(?:[\w$]+\s*,\s*)?\{([^}]*)\}\s*from\s*['"]([^'"]+)['"]/g))
+    for (const part of m[1].split(',')) {
       const nm = /(?:(\w+)\s+as\s+)?(\w+)\s*$/.exec(part.trim());
       if (nm) out.set(nm[2], m[2]);
     }
@@ -432,40 +356,39 @@ function importMap(s: Src): Map<string, string> {
 
 export const reactWeb: FrameworkAdapter = {
   apiVersion: 1,
-  id: "react-web",
-  label: "React (web)",
+  id: 'react-web',
+  label: 'React (web)',
   detect(dir: string): AdapterDetection | undefined {
     const deps = allDeps(dir);
-    if (!deps.react || deps.next || deps["react-native"] || deps.expo)
-      return undefined;
+    if (!deps.react || deps.next || deps['react-native'] || deps.expo) return undefined;
     return {
       version: cleanVersion(deps.react),
-      evidence: [{ file: "package.json", line: manifestLine(dir, "react") }],
+      evidence: [{ file: 'package.json', line: manifestLine(dir, 'react') }],
     };
   },
   discover(root: string): Discovery {
     const det = reactWeb.detect(root);
     const deps = allDeps(root);
     const bundler = deps.vite
-      ? "vite"
-      : deps["react-scripts"]
-        ? "create-react-app"
+      ? 'vite'
+      : deps['react-scripts']
+        ? 'create-react-app'
         : deps.parcel
-          ? "parcel"
+          ? 'parcel'
           : deps.webpack
-            ? "webpack"
+            ? 'webpack'
             : undefined;
-    const routerLib: RouterKind | undefined = deps["@react-router/dev"]
-      ? "react-router-framework"
-      : deps["react-router-dom"] || deps["react-router"]
-        ? "react-router"
+    const routerLib: RouterKind | undefined = deps['@react-router/dev']
+      ? 'react-router-framework'
+      : deps['react-router-dom'] || deps['react-router']
+        ? 'react-router'
         : deps.wouter
-          ? "wouter"
-          : deps["@tanstack/react-router"]
-            ? "tanstack-file"
+          ? 'wouter'
+          : deps['@tanstack/react-router']
+            ? 'tanstack-file'
             : undefined;
     const d = emptyDiscovery(
-      { id: "react-web", label: "React (web)", apiVersion: 1 },
+      { id: 'react-web', label: 'React (web)', apiVersion: 1 },
       {
         version: det?.version,
         routers: routerLib ? [routerLib] : [],
@@ -476,34 +399,24 @@ export const reactWeb: FrameworkAdapter = {
     const rels = listFiles(root, [...CODE_EXTS]);
 
     const srcs = loadSources(root, rels);
-    const rendering = "client" as const;
+    const rendering = 'client' as const;
 
     // React Router 7 Framework Mode routes
-    if (routerLib === "react-router-framework") {
-      const routesFile = srcs.find((s) => s.rel === "app/routes.ts");
+    if (routerLib === 'react-router-framework') {
+      const routesFile = srcs.find((s) => s.rel === 'app/routes.ts');
 
       if (routesFile) {
-        if (
-          /\bflatRoutes\s*\(/.test(routesFile.text) &&
-          /@react-router\/fs-routes/.test(routesFile.raw)
-        ) {
-          d.warnings.push(
-            "React Router flatRoutes() detected. File-based routes were not expanded.",
-          );
+        if (/\bflatRoutes\s*\(/.test(routesFile.text) && /@react-router\/fs-routes/.test(routesFile.raw)) {
+          d.warnings.push('React Router flatRoutes() detected. File-based routes were not expanded.');
         } else {
           const defaultExport = /\bexport\s+default\s*\[/.exec(routesFile.text);
 
           if (defaultExport) {
-            const open = routesFile.text.indexOf("[", defaultExport.index);
+            const open = routesFile.text.indexOf('[', defaultExport.index);
             const close = matchBracket(routesFile.text, open);
 
             if (close > open) {
-              const parsed = parseFrameworkRoutes(
-                routesFile,
-                root,
-                open + 1,
-                close,
-              );
+              const parsed = parseFrameworkRoutes(routesFile, root, open + 1, close);
 
               d.pages.push(...parsed);
             }
@@ -511,12 +424,7 @@ export const reactWeb: FrameworkAdapter = {
         }
       }
     }
-    const pushNodes = (
-      nodes: RNode[],
-      parent: string,
-      router: RouterKind,
-      layoutOnly: boolean,
-    ) => {
+    const pushNodes = (nodes: RNode[], parent: string, router: RouterKind, layoutOnly: boolean) => {
       for (const n of nodes) {
         const full = n.index ? join(parent, undefined) : join(parent, n.path);
         if (n.children.length) {
@@ -525,16 +433,9 @@ export const reactWeb: FrameworkAdapter = {
         }
         if (n.path === undefined && !n.index && !n.hasElement) continue;
         const map = importMap(n.src);
-        const spec =
-          n.lazyFile ??
-          (n.component ? map.get(n.component.split(".")[0]) : undefined);
-        const componentFile = spec
-          ? resolveImport(root, n.src.rel, spec)
-          : undefined;
-        const dataFns = [
-          n.loader ? "loader" : "",
-          n.action ? "action" : "",
-        ].filter(Boolean);
+        const spec = n.lazyFile ?? (n.component ? map.get(n.component.split('.')[0]) : undefined);
+        const componentFile = spec ? resolveImport(root, n.src.rel, spec) : undefined;
+        const dataFns = [n.loader ? 'loader' : '', n.action ? 'action' : ''].filter(Boolean);
         d.pages.push({
           route: full,
           file: n.at.file,
@@ -542,17 +443,12 @@ export const reactWeb: FrameworkAdapter = {
           router,
           params: paramsOfPath(full),
           rendering,
-          runtime: "unknown",
+          runtime: 'unknown',
           layouts: [],
           component: n.component,
           componentFile,
           dataFns: dataFns.length ? dataFns : undefined,
-          tags:
-            n.path === "*"
-              ? ["not-found"]
-              : layoutOnly && n.index
-                ? ["index"]
-                : [],
+          tags: n.path === '*' ? ['not-found'] : layoutOnly && n.index ? ['index'] : [],
         });
       }
     };
@@ -565,13 +461,9 @@ export const reactWeb: FrameworkAdapter = {
     );
     const declared = new Map<string, { s: Src; at: number }>();
     for (const s of srcs)
-      for (const m of s.text.matchAll(
-        /\b(?:const|let|var)\s+([\w$]+)\s*(?::\s*[\w.<>[\]]+\s*)?=\s*\[/g,
-      ))
+      for (const m of s.text.matchAll(/\b(?:const|let|var)\s+([\w$]+)\s*(?::\s*[\w.<>[\]]+\s*)?=\s*\[/g))
         if (
-          /\bpath\s*:|\bindex\s*:/.test(
-            s.text.slice(m.index ?? 0, (m.index ?? 0) + 400),
-          ) &&
+          /\bpath\s*:|\bindex\s*:/.test(s.text.slice(m.index ?? 0, (m.index ?? 0) + 400)) &&
           !declared.has(m[1])
         )
           declared.set(m[1], { s, at: (m.index ?? 0) + m[0].length - 1 });
@@ -582,8 +474,7 @@ export const reactWeb: FrameworkAdapter = {
         /\b(?:create(?:Browser|Hash|Memory|Static)Router|useRoutes)\s*\(\s*(\[|[\w$]+)/g,
       )) {
         const arg = m[1];
-        if (arg === "[")
-          objectArrays.push({ s, at: (m.index ?? 0) + m[0].length - 1 });
+        if (arg === '[') objectArrays.push({ s, at: (m.index ?? 0) + m[0].length - 1 });
         else {
           const dec = declared.get(arg);
           if (dec) objectArrays.push(dec);
@@ -598,41 +489,30 @@ export const reactWeb: FrameworkAdapter = {
       seenArrays.add(key);
       const nodes = parseRouteArray(a.s, a.at);
       if (nodes.length === 0)
-        d.warnings.push(
-          `Could not read the route array in ${a.s.rel}:${a.s.lineAt(a.at)}.`,
-        );
-      pushNodes(nodes, "", "react-router", false);
+        d.warnings.push(`Could not read the route array in ${a.s.rel}:${a.s.lineAt(a.at)}.`);
+      pushNodes(nodes, '', 'react-router', false);
     }
 
     // JSX routes
-    for (const s of srcs.filter(
-      (x) => /<\s*Route\b/.test(x.text) && /\.(tsx|jsx|js)$/.test(x.rel),
-    )) {
-      pushNodes(
-        parseJsxRoutes(s),
-        "",
-        routerLib === "wouter" ? "wouter" : "react-router",
-        false,
-      );
+    for (const s of srcs.filter((x) => /<\s*Route\b/.test(x.text) && /\.(tsx|jsx|js)$/.test(x.rel))) {
+      pushNodes(parseJsxRoutes(s), '', routerLib === 'wouter' ? 'wouter' : 'react-router', false);
     }
 
     // TanStack Router file-based routes
-    if (deps["@tanstack/react-router"]) {
+    if (deps['@tanstack/react-router']) {
       for (const s of srcs.filter((x) => /(^|\/)routes\//.test(x.rel))) {
-        const m = /\bcreate(?:Lazy)?FileRoute\(\s*['"]([^'"]+)['"]/.exec(
-          s.text,
-        );
+        const m = /\bcreate(?:Lazy)?FileRoute\(\s*['"]([^'"]+)['"]/.exec(s.text);
         if (!m) continue;
         d.pages.push({
           route: m[1],
           file: s.rel,
           line: s.lineAt(m.index),
-          router: "tanstack-file",
-          params: paramsOfPath(m[1].replace(/\$(\w+)/g, ":$1")),
+          router: 'tanstack-file',
+          params: paramsOfPath(m[1].replace(/\$(\w+)/g, ':$1')),
           rendering,
-          runtime: "unknown",
+          runtime: 'unknown',
           layouts: [],
-          dataFns: /\bloader\s*:/.test(s.text) ? ["loader"] : undefined,
+          dataFns: /\bloader\s*:/.test(s.text) ? ['loader'] : undefined,
           tags: [],
         });
       }
@@ -640,23 +520,18 @@ export const reactWeb: FrameworkAdapter = {
 
     // no router found: page-like folders, clearly marked as a guess
     if (d.pages.length === 0) {
-      const guesses = srcs.filter((s) =>
-        /^src\/(pages|screens|views|routes)\/[^/]+\.(tsx|jsx)$/.test(s.rel),
-      );
+      const guesses = srcs.filter((s) => /^src\/(pages|screens|views|routes)\/[^/]+\.(tsx|jsx)$/.test(s.rel));
       for (const s of guesses) {
-        const name = path.posix.basename(s.rel).replace(/\.(tsx|jsx)$/, "");
-        const dm =
-          /\bexport\s+default\b|\bexport\s+(?:function|const)\s+\w+/.exec(
-            s.text,
-          );
+        const name = path.posix.basename(s.rel).replace(/\.(tsx|jsx)$/, '');
+        const dm = /\bexport\s+default\b|\bexport\s+(?:function|const)\s+\w+/.exec(s.text);
         d.pages.push({
           route: `?${name}`,
           file: s.rel,
           line: dm ? s.lineAt(dm.index) : 1,
-          router: "heuristic",
+          router: 'heuristic',
           params: [],
           rendering,
-          runtime: "unknown",
+          runtime: 'unknown',
           layouts: [],
           component: name,
           componentFile: s.rel,
@@ -666,8 +541,8 @@ export const reactWeb: FrameworkAdapter = {
       }
       d.warnings.push(
         guesses.length
-          ? "No router found. Files under a pages/screens/views folder are listed as screens (route unknown, marked heuristic): the app probably switches views with state."
-          : "No router found and no pages/screens/views folder: no screens listed.",
+          ? 'No router found. Files under a pages/screens/views folder are listed as screens (route unknown, marked heuristic): the app probably switches views with state.'
+          : 'No router found and no pages/screens/views folder: no screens listed.',
       );
     }
 
@@ -689,9 +564,8 @@ export const reactWeb: FrameworkAdapter = {
     d.uploads = scanUploads(srcs);
     d.heavyDeps = scanHeavyDeps(root, deps);
     d.clientApiCalls = scanClientApiCalls(srcs);
-    const html = readText(path.join(root, "index.html"));
-    if (!html && bundler === "vite")
-      d.warnings.push("Vite project without index.html at the root.");
+    const html = readText(path.join(root, 'index.html'));
+    if (!html && bundler === 'vite') d.warnings.push('Vite project without index.html at the root.');
     return finish(d);
   },
 };

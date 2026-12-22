@@ -26,12 +26,8 @@ const cli = path.join(repo, 'dist/src/cli.js');
  * otherwise): `node --test dist/test/frameworks.test.js` runs just this file.
  */
 const FIXTURES: Record<string, string[]> = {
-  nextjs: ["next-app-router", "next-pages-router"],
-  "react-web": [
-    "vite-router-app",
-    "react-router-7",
-    "react-router-7-flat-routes",
-  ],
+  nextjs: ['next-app-router', 'next-pages-router'],
+  'react-web': ['vite-router-app', 'react-router-7', 'react-router-7-flat-routes'],
 };
 
 const get = (name: string, id?: string): Discovery => {
@@ -317,28 +313,26 @@ describe('React web (Vite + react-router)', () => {
     assert.ok(shiyiLike.warnings.some((w) => w.includes('No router found')));
   });
 });
-describe("React Router 7 Framework Mode", () => {
-  const d = get("react-router-7");
+describe('React Router 7 Framework Mode', () => {
+  const d = get('react-router-7');
 
-  it("detects Framework Mode", () => {
-    assert.deepEqual(d.framework.routers, ["react-router-framework"]);
+  it('detects Framework Mode', () => {
+    assert.deepEqual(d.framework.routers, ['react-router-framework']);
   });
-  it("extracts Framework Mode routes", () => {
+  it('extracts Framework Mode routes', () => {
     assert.deepEqual(d.pages.map((page) => page.route).sort(), [
-      "/",
-      "/about",
-      "/dashboard",
-      "/dashboard/settings",
+      '/',
+      '/about',
+      '/dashboard',
+      '/dashboard/settings',
     ]);
-    assert.ok(!d.pages.some((page) => page.route === "/commented"));
+    assert.ok(!d.pages.some((page) => page.route === '/commented'));
   });
-  it("preserves nested layout files", () => {
-    const dashboardPages = d.pages.filter((page) =>
-      page.route.startsWith("/dashboard"),
-    );
+  it('preserves nested layout files', () => {
+    const dashboardPages = d.pages.filter((page) => page.route.startsWith('/dashboard'));
     assert.equal(dashboardPages.length, 2);
     for (const page of dashboardPages) {
-      assert.deepEqual(page.layouts, ["app/layouts/dashboard.tsx"]);
+      assert.deepEqual(page.layouts, ['app/layouts/dashboard.tsx']);
     }
   });
 });
@@ -508,14 +502,14 @@ describe('rwa routes (CLI)', () => {
     assert.ok(r.stderr.includes('rwa routes reads Next.js and React web routes'), r.stderr);
   });
 });
-describe("React Router 7 flatRoutes()", () => {
-  const d = get("react-router-7-flat-routes");
+describe('React Router 7 flatRoutes()', () => {
+  const d = get('react-router-7-flat-routes');
 
-  it("warns when flatRoutes() is detected", () => {
-    assert.ok(d.warnings.some((warning) => warning.includes("flatRoutes()")));
+  it('warns when flatRoutes() is detected', () => {
+    assert.ok(d.warnings.some((warning) => warning.includes('flatRoutes()')));
   });
 
-  it("does not guess file-based routes", () => {
+  it('does not guess file-based routes', () => {
     assert.equal(d.pages.length, 0);
   });
 });
