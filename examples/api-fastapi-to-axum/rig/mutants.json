@@ -1,0 +1,194 @@
+{
+  "schema": "rewrite-anything/seeded-defect-patches@0",
+  "pair": "fastapi->axum",
+  "root": ".",
+  "note": "One planted defect per entry: in port/<file> the text `old` (exactly once) becomes `new`. Run with scripts/api-proof/mutants.mjs. `expectedCaught: false` needs a `missReason`.",
+  "defects": [
+    {
+      "id": "detail-key",
+      "defect": "validation errors under `detail` instead of `errors`",
+      "file": "src/http.rs",
+      "old": "Answer::Json(422, json!({ \"errors\": errors.iter()",
+      "new": "Answer::Json(422, json!({ \"detail\": errors.iter()",
+      "expectedCaught": true
+    },
+    {
+      "id": "pydantic2-texts",
+      "defect": "pydantic 2's missing-field text and type",
+      "file": "src/pyd.rs",
+      "old": "Kind::plain(\"field required\", \"value_error.missing\")",
+      "new": "Kind::plain(\"Field required\", \"missing\")",
+      "expectedCaught": true
+    },
+    {
+      "id": "strict-str",
+      "defect": "a JSON number refused for a str field",
+      "file": "src/pyd.rs",
+      "old": "PyVal::Int(i) => Ok(i.text()),",
+      "new": "PyVal::Int(_) => Err(str_type()),",
+      "expectedCaught": true
+    },
+    {
+      "id": "bool-lower-case",
+      "defect": "true read into a str field as \"true\"",
+      "file": "src/pyd.rs",
+      "old": "if *b { \"True\" } else { \"False\" }",
+      "new": "if *b { \"true\" } else { \"false\" }",
+      "expectedCaught": true
+    },
+    {
+      "id": "serde-json-errors",
+      "defect": "serde_json's error message for a body that is not JSON",
+      "file": "src/pyjson.rs",
+      "old": "format!(\"{}: line {} column {} (char {})\", self.msg, self.lineno, self.colno, self.pos)",
+      "new": "format!(\"{} at line {} column {}\", self.msg.to_lowercase(), self.lineno, self.colno)",
+      "expectedCaught": true
+    },
+    {
+      "id": "json-any-content-type",
+      "defect": "the body read as JSON whatever its content type",
+      "file": "src/handlers.rs",
+      "old": "    if !json {\n        return Ok(None);\n    }\n",
+      "new": "    let _ = json;\n",
+      "expectedCaught": true
+    },
+    {
+      "id": "auth-before-body",
+      "defect": "the Authorization header checked before the body is parsed",
+      "file": "src/main.rs",
+      "old": "    let parsed = if m.ep.has_body() {",
+      "new": "    if m.ep.has_body() && m.ep != Ep::Login && m.ep != Ep::Register && !parts.headers.contains_key(\"authorization\") {\n        return Err(Halt::Http(403, \"authentication required\"));\n    }\n    let parsed = if m.ep.has_body() {",
+      "expectedCaught": true
+    },
+    {
+      "id": "axum-405",
+      "defect": "Axum's 405 (empty body, Allow) for a known path with another method",
+      "file": "src/main.rs",
+      "old": "Routed::Partial => http::http_error(405, \"Method Not Allowed\"),",
+      "new": "Routed::Partial => return axum::http::Response::builder().status(405).header(\"allow\", \"GET\").body(Body::empty()).unwrap(),",
+      "expectedCaught": true
+    },
+    {
+      "id": "no-slash-redirect",
+      "defect": "a trailing slash answered 404 instead of the 307 redirect",
+      "file": "src/main.rs",
+      "old": "Routed::None => match slash_redirect(&path, &parts) {",
+      "new": "Routed::None => match None::<String>.or_else(|| { let _ = slash_redirect; None }) {",
+      "expectedCaught": true
+    },
+    {
+      "id": "head-on-get",
+      "defect": "HEAD answered on GET routes",
+      "file": "src/main.rs",
+      "old": "            if methods.contains(&method) {",
+      "new": "            if methods.contains(&method) || (method == \"HEAD\" && methods.contains(&\"GET\")) {",
+      "expectedCaught": true
+    },
+    {
+      "id": "bearer-accepted",
+      "defect": "Bearer read as well as Token",
+      "file": "src/handlers.rs",
+      "old": "if parts.len() != 2 || parts[0] != \"Token\" {",
+      "new": "if parts.len() != 2 || (parts[0] != \"Token\" && parts[0] != \"Bearer\") {",
+      "expectedCaught": true
+    },
+    {
+      "id": "bad-token-anonymous",
+      "defect": "a bad token on a public route read as anonymous",
+      "file": "src/handlers.rs",
+      "old": "let u = if token.is_empty() { None } else { Some(self.user_from_token(&token).await?) };",
+      "new": "let u = if token.is_empty() { None } else { self.user_from_token(&token).await.ok() };",
+      "expectedCaught": true
+    },
+    {
+      "id": "dependency-error-once",
+      "defect": "a failed dependency's validation error reported once",
+      "file": "src/handlers.rs",
+      "old": "    let c = r.comment(slug, raw_id).await?;\n    r.finish(Vec::new())?;",
+      "new": "    r.finish(Vec::new())?;",
+      "expectedCaught": true
+    },
+    {
+      "id": "count-total",
+      "defect": "articlesCount of the feed as the number of matching articles instead of the page length",
+      "file": "src/handlers.rs",
+      "old": "    articles_answer(r, rows, Some(&u)).await\n",
+      "new": "    let total = db::feed(r.c, &u.username, i64::MAX, 0).await?.len();\n    let mut a = articles_answer(r, rows, Some(&u)).await?;\n    if let Answer::Json(_, v) = &mut a {\n        v[\"articlesCount\"] = json!(total);\n    }\n    Ok(a)\n",
+      "expectedCaught": true
+    },
+    {
+      "id": "email-lower-case",
+      "defect": "the whole e-mail lower-cased instead of the domain only",
+      "file": "src/validators.rs",
+      "old": "Some(format!(\"{}{}\", &email[..at], py::lower(&email[at..])))",
+      "new": "Some(py::lower(&email[..at.max(0)]) + &py::lower(&email[at..]))",
+      "expectedCaught": true
+    },
+    {
+      "id": "tags-sorted",
+      "defect": "an article's tags read with ORDER BY tag",
+      "file": "src/db.rs",
+      "old": "att.article_id = (SELECT id FROM articles WHERE slug = $1);\")",
+      "new": "att.article_id = (SELECT id FROM articles WHERE slug = $1)\\nORDER BY t.tag;\")",
+      "expectedCaught": true
+    },
+    {
+      "id": "slug-ascii-only",
+      "defect": "non-ASCII letters dropped from the slug instead of transliterated",
+      "file": "src/slug.rs",
+      "old": "out.push_str(deunicode::deunicode_char(c).unwrap_or(\"\"));",
+      "new": "let _ = c;",
+      "expectedCaught": true
+    },
+    {
+      "id": "cors-star-with-cookie",
+      "defect": "Access-Control-Allow-Origin * also for a request with a cookie",
+      "file": "src/http.rs",
+      "old": "        if cors.cookie {",
+      "new": "        if cors.cookie && false {",
+      "expectedCaught": true
+    },
+    {
+      "id": "url-scheme-422",
+      "defect": "an image with a scheme other than http(s) answered 422 instead of the original's 500",
+      "file": "src/http.rs",
+      "old": "if errors.iter().any(|e| e.kind.ctx_set) {",
+      "new": "if errors.iter().any(|e| e.kind.ctx_set) && false {",
+      "expectedCaught": true
+    },
+    {
+      "id": "huge-limit-422",
+      "defect": "a limit beyond 64 bits answered 422 instead of 500",
+      "file": "src/handlers.rs",
+      "old": "    v.to_i64().ok_or(Halt::Fail)",
+      "new": "    v.to_i64().ok_or(Halt::Http(422, \"limit too large\"))",
+      "expectedCaught": true
+    },
+    {
+      "id": "no-updated-trigger",
+      "defect": "the articles table created without the updated_at trigger",
+      "file": "src/db.rs",
+      "old": "CREATE TRIGGER update_article_modtime\n    BEFORE UPDATE\n    ON articles\n    FOR EACH ROW\nEXECUTE PROCEDURE update_updated_at_column();\n",
+      "new": "",
+      "expectedCaught": true
+    },
+    {
+      "id": "salt-not-prefixed",
+      "defect": "the password hashed and checked without the stored salt in front",
+      "file": "src/auth.rs",
+      "old": "    salted.as_bytes()\n",
+      "new": "    salted.as_bytes().get(29..).unwrap_or(b\"\")\n",
+      "expectedCaught": false,
+      "missReason": "each side checks its own hashes, and the tables show only the hash's prefix and the salt's length"
+    },
+    {
+      "id": "feed-unordered",
+      "defect": "the feed read without ORDER BY a.created_at",
+      "file": "src/db.rs",
+      "old": "ORDER BY a.created_at\\nLIMIT $2",
+      "new": "LIMIT $2",
+      "expectedCaught": false,
+      "missReason": "rows come back in insertion order, which is the creation order in every request of the corpus"
+    }
+  ]
+}
