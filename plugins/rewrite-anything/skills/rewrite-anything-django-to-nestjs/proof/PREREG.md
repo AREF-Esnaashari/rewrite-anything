@@ -121,3 +121,16 @@ the names that config lists.
 ## Amendments
 
 <!-- Empty until the port starts. Each change after that: date, what changed, why. Never change a criterion to fit a result. -->
+
+- 22 Dec 2026: no criterion changed. The first port (commit 4b5ba776, run 50850566639, 470 of 470) did not have the
+  setup registered above: it used NestJS only to boot and routed every request itself. It was not taken further; the
+  porter restructured it to controllers, Nest middleware, guards and an exception filter (PORT-LOG entries 2 to 4),
+  and only that port is reported.
+- 22 Dec 2026: the 20 planted defects keep their ids and predictions. Three are planted where the restructured port
+  would make the mistake: `headers-only-on-routes` writes the exception filter's answers without the middleware
+  response phase (an interceptor never sees those answers); `guard-401-on-bad-token` and `guard-401-on-optional` turn
+  the token error into the 401 a guard answers; `etag-on` removes `disable('etag')` (the port writes with `res.end`,
+  so Express adds no ETag either way; the predicted miss stays).
+- 22 Dec 2026, after the defect run 50988353228: `count-as-string` stays as registered and is recorded as missed (its
+  patch changed nothing, the port parses int8 globally). One defect added, not replacing it:
+  `count-as-string-replanted`, which sends the count as a string, predicted caught.
