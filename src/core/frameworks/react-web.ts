@@ -143,7 +143,29 @@ function parseFrameworkRoutes(
         pages.push(...parseFrameworkRoutes(s, root, open + 1, close, nextPath, nextLayouts));
       }
     }
+    if (call.name === "route" && firstValue && second) {
+      const childrenArg = call.args[2];
 
+      if (childrenArg) {
+        const [arrayStart, arrayEnd] = childrenArg;
+        const open = s.text.indexOf("[", arrayStart);
+        const close = matchBracket(s.text, open);
+
+        if (open >= 0 && close > open && close <= arrayEnd) {
+          const route = join(parentPath, firstValue);
+          const componentFile = readString(second);
+
+          if (componentFile) {
+            pages.push(
+              ...parseFrameworkRoutes(s, root, open + 1, close, route, [
+                ...layouts,
+                resolveFile(componentFile),
+              ]),
+            );
+          }
+        }
+      }
+    }
     i = call.end;
   }
 

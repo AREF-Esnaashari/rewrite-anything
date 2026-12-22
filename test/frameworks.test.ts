@@ -319,22 +319,40 @@ describe('React Router 7 Framework Mode', () => {
   it('detects Framework Mode', () => {
     assert.deepEqual(d.framework.routers, ['react-router-framework']);
   });
-  it('extracts Framework Mode routes', () => {
-    assert.deepEqual(d.pages.map((page) => page.route).sort(), [
-      '/',
-      '/about',
-      '/dashboard',
-      '/dashboard/settings',
-    ]);
-    assert.ok(!d.pages.some((page) => page.route === '/commented'));
-  });
+it("extracts Framework Mode routes", () => {
+  assert.deepEqual(d.pages.map((page) => page.route).sort(), [
+    "/",
+    "/about",
+    "/dashboard",
+    "/dashboard/settings",
+    "/projects",
+    "/projects",
+    "/projects/:id",
+    "/teams/:teamId",
+  ]);
+  assert.ok(!d.pages.some((page) => page.route === "/commented"));
+});
   it('preserves nested layout files', () => {
     const dashboardPages = d.pages.filter((page) => page.route.startsWith('/dashboard'));
     assert.equal(dashboardPages.length, 2);
     for (const page of dashboardPages) {
       assert.deepEqual(page.layouts, ['app/layouts/dashboard.tsx']);
     }
+
   });
+it("preserves parent route files for nested children", () => {
+  const projectIndex = d.pages.find(
+    (page) => page.route === "/projects" && page.tags.includes("index"),
+  );
+
+  assert.ok(projectIndex);
+  assert.deepEqual(projectIndex.layouts, ["app/routes/projects.tsx"]);
+
+  const projectDetail = d.pages.find((page) => page.route === "/projects/:id");
+
+  assert.ok(projectDetail);
+  assert.deepEqual(projectDetail.layouts, ["app/routes/projects.tsx"]);
+});
 });
 describe('parser helpers', () => {
   it('maskComments keeps offsets and leaves strings alone', () => {
