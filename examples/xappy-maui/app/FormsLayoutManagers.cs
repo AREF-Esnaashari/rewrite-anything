@@ -16,7 +16,8 @@ namespace Xappy
     // desired size. These managers let MAUI's own grid and stack managers lay out as before and then move each child that
     // is not Fill to where Xamarin.Forms put it. The cell is the one MAUI arranged the child in: for a Grid it is read
     // from GridLayoutManager's grid structure (GetCellBoundsFor), for a stack it is the stack's width (or height) and the
-    // child's own run along the stack.
+    // child's own run along the stack. Then every child, Fill or not, is laid out again in pixels with Xamarin.Forms'
+    // rounding (FormsPixels).
     public sealed class FormsLayoutManagerFactory : ILayoutManagerFactory
     {
         public ILayoutManager CreateLayoutManager(Layout layout) => layout switch
@@ -32,7 +33,14 @@ namespace Xappy
         // measured with MeasureFlags.IncludeMargins did
         internal static Rect FormsFrame(IView child, Rect region)
         {
+            // VisualElement.GetSizeRequest returned a size request as it was; MAUI's desired size is the platform view's
+            // measure read back in whole pixels (18 dp comes back as 18.67 at 2.625 px/dp), layout.04
             var desired = child.DesiredSize;
+            var margin = child.Margin;
+            if (Microsoft.Maui.Primitives.Dimension.IsExplicitSet(child.Width))
+                desired.Width = child.Width + margin.HorizontalThickness;
+            if (Microsoft.Maui.Primitives.Dimension.IsExplicitSet(child.Height))
+                desired.Height = child.Height + margin.VerticalThickness;
             if (child.HorizontalLayoutAlignment != LayoutAlignment.Fill)
             {
                 var diff = Math.Max(0, region.Width - desired.Width);
@@ -45,7 +53,6 @@ namespace Xappy
                 region.Y += (int)(diff * Factor(child.VerticalLayoutAlignment));
                 region.Height -= diff;
             }
-            var margin = child.Margin;
             return new Rect(region.X + margin.Left, region.Y + margin.Top,
                 Math.Max(0, region.Width - margin.HorizontalThickness), Math.Max(0, region.Height - margin.VerticalThickness));
         }
@@ -56,6 +63,14 @@ namespace Xappy
                 return;
             child.Frame = frame;
             child.Handler?.PlatformArrange(frame);
+        }
+
+        // every child in pixels as Xamarin.Forms' VisualElementTracker put it (Platforms/Android/FormsPixels.cs)
+        internal static void RelayoutAll(System.Collections.Generic.IEnumerable<IView> children)
+        {
+            foreach (var child in children)
+                if (child.Visibility != Visibility.Collapsed)
+                    Platforms.Android.FormsPixels.Relayout(child);
         }
 
         static double Factor(LayoutAlignment alignment) => alignment switch
@@ -91,6 +106,7 @@ namespace Xappy
                 var cell = (Rect)s_cellBounds.Invoke(structure, new object[] { child, bounds.Left, bounds.Top });
                 FormsLayoutManagerFactory.Place(child, FormsLayoutManagerFactory.FormsFrame(child, cell));
             }
+            FormsLayoutManagerFactory.RelayoutAll(Grid);
             return size;
         }
     }
@@ -116,7 +132,10 @@ namespace Xappy
             var children = ((Microsoft.Maui.ILayout)_layout).ToList();
             // a stack with an AndExpand child is laid out by MAUI's AndExpandLayoutManager in a grid of its own
             if (children.OfType<View>().Any(v => v.HorizontalOptions.Expands || v.VerticalOptions.Expands))
+            {
+                FormsLayoutManagerFactory.RelayoutAll(children);
                 return size;
+            }
             var padding = _layout.Padding;
             var vertical = _vertical();
             foreach (var child in children)
@@ -147,6 +166,7 @@ namespace Xappy
                     : new Rect(frame.X, formsFrame.Y, frame.Width, formsFrame.Height);
                 FormsLayoutManagerFactory.Place(child, formsFrame);
             }
+            FormsLayoutManagerFactory.RelayoutAll(children);
             return size;
         }
     }
