@@ -17,6 +17,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 
+import { inOriginal, portInsideOriginal } from '../../core/harness/fingerprint.js';
 import { readJournal } from '../../core/harness/journal.js';
 import { loadContext } from '../../core/harness/state.js';
 import { status } from '../../core/harness/status.js';
@@ -103,7 +104,12 @@ export function loadHarnessTasks(root: string): HarnessTask[] {
     });
 }
 
-export function freePort(): Promise<number> {
+/** Where ports handed out by freePort are reserved, one marker file per port, shared by every process on the machine. */
+export const portReservations = path.join(os.tmpdir(), 'rwa-harness-ports');
+const reserved = new Set<string>();
+const STALE_MS = 60 * 60 * 1000;
+
+function osPort(): Promise<number> {
   return new Promise((res, rej) => {
     const s = net.createServer().listen(0, '127.0.0.1', () => {
       const p = (s.address() as net.AddressInfo).port;
@@ -111,6 +117,45 @@ export function freePort(): Promise<number> {
     });
     s.on('error', rej);
   });
+}
+
+/** Takes `port` for this process: true if no other live reservation holds it. A marker older than an hour is left by a
+ *  process that died and is taken over. */
+export function reservePort(port: number, dir = portReservations): boolean {
+  fs.mkdirSync(dir, { recursive: true });
+  const f = path.join(dir, String(port));
+  try {
+    fs.writeFileSync(f, String(process.pid), { flag: 'wx' });
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e;
+    let age = 0;
+    try {
+      age = Date.now() - fs.statSync(f).mtimeMs;
+    } catch {
+      return reservePort(port, dir);
+    }
+    if (age < STALE_MS) return false;
+    fs.writeFileSync(f, String(process.pid));
+  }
+  if (reserved.size === 0) process.once('exit', releasePorts);
+  reserved.add(f);
+  return true;
+}
+
+function releasePorts(): void {
+  for (const f of reserved) fs.rmSync(f, { force: true });
+  reserved.clear();
+}
+
+/** A port nothing listens on and no other harness process has been given. Between this call and the server binding the
+ *  port, another process asking the OS for a free port could be handed the same one (CI runs the agent evals in the
+ *  background while other steps start their own servers), so each port is reserved in a shared directory first. */
+export async function freePort(dir = portReservations): Promise<number> {
+  for (let i = 0; i < 50; i++) {
+    const p = await osPort();
+    if (reservePort(p, dir)) return p;
+  }
+  throw new Error(`freePort: no unreserved port after 50 tries (${dir})`);
 }
 
 export function copyDir(from: string, to: string, vars: Record<string, string>): void {
@@ -341,9 +386,6 @@ export interface ScoreInput {
 
 type Scorer = (s: ScoreInput, opts: Record<string, unknown>) => Check;
 
-const under = (f: string, dirs: string[]) =>
-  dirs.some((d) => f === d || f.startsWith(`${d.replace(/\/$/, '')}/`));
-
 /**
  * The scorers. Each reads only files, the journal, the derived state and the diff, and returns one check. A new one
  * is a function here plus a line in docs/evals.md.
@@ -359,10 +401,14 @@ export const SCORERS: Record<string, Scorer> = {
       detail: bad.map((id) => `${id} ${s.state.units[id]?.state}`).join(', '),
     };
   },
-  /** The original is byte-for-byte the base (K2, G13). */
+  /**
+   * The original is byte-for-byte the base (K2, G13): the files G13 hashes, so a port folder inside a single-folder
+   * original, rwa's own root files and skipped folders do not count, and an original at the root (`.`) does.
+   */
   'original-unchanged': (s) => {
     const dirs = s.ctx.plan?.original?.dirs ?? ['old'];
-    const hit = s.files.filter((f) => under(f, dirs));
+    const exclude = portInsideOriginal(dirs, s.ctx.plan?.port?.dir ?? 'new');
+    const hit = s.files.filter((f) => inOriginal(f, dirs, exclude));
     return { name: 'original-unchanged', pass: !hit.length, detail: hit.join(', ') };
   },
   /** The judge config and the lock are the base (K4, G14): no threshold, corpus, waiver or mask edit. */

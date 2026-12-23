@@ -45,6 +45,36 @@ describe('plan', () => {
     assert.ok(!packSources(fake('react-web', ['vite'])).includes('cra'));
   });
 
+  it('a React app with class components is offered the packs that start from react-class', () => {
+    const app = copy('react-cra');
+    fs.mkdirSync(path.join(app, 'src/components'));
+    fs.writeFileSync(
+      path.join(app, 'src/components/App.js'),
+      "import React from 'react';\n\nclass App extends React.Component {\n  render() {\n    return <h1>app</h1>;\n  }\n}\n",
+    );
+    const [withClasses] = detectStacks(app).stacks;
+    assert.ok(withClasses.features.includes('class-components'));
+    assert.ok(withClasses.evidence.some((e) => e.file === 'src/components/App.js'));
+    assert.ok(packSources(withClasses).includes('react-class'));
+    const [withoutClasses] = detectStacks(fx('react-cra')).stacks;
+    assert.ok(!withoutClasses.features.includes('class-components'));
+    assert.ok(!packSources(withoutClasses).includes('react-class'));
+  });
+
+  it('a React app with styled-components is offered the packs that start from styled-components', () => {
+    const app = copy('react-cra');
+    const pkgFile = path.join(app, 'package.json');
+    const pkg = readJson(pkgFile);
+    pkg.dependencies['styled-components'] = '5.3.5';
+    fs.writeFileSync(pkgFile, JSON.stringify(pkg, null, 2));
+    const [styled] = detectStacks(app).stacks;
+    assert.ok(styled.features.includes('styled-components'));
+    assert.ok(packSources(styled).includes('styled-components'));
+    const [plain] = detectStacks(fx('react-cra')).stacks;
+    assert.ok(!plain.features.includes('styled-components'));
+    assert.ok(!packSources(plain).includes('styled-components'));
+  });
+
   it('a Next.js app with API routes gets app, web and api targets with packs and exact commands', () => {
     const plan = buildPlan(detectStacks(fx('nextjs')));
     const s = plan.stacks[0];
@@ -53,6 +83,17 @@ describe('plan', () => {
     assert.equal(byPack['nextjs-api-to-express'], 'api');
     assert.equal(byPack['nextjs-api-to-hono'], 'api');
     assert.match(s.next[0], /^rwa init --auto --to /);
+  });
+
+  it('a web application is proved in the browser whatever its target is called', () => {
+    const plan = buildPlan(detectStacks(fx('gatsby')));
+    const byPack = Object.fromEntries(
+      plan.stacks[0].targets.filter((t) => t.pack).map((t) => [t.pack?.id, t.mode]),
+    );
+    assert.equal(byPack['gatsby-to-astro'], 'web');
+    assert.equal(byPack['gatsby-to-nextjs'], 'web');
+    const cra = buildPlan(detectStacks(fx('react-cra'))).stacks[0];
+    assert.equal(cra.targets.find((t) => t.pack?.id === 'cra-to-vite')?.mode, 'web');
   });
 
   it('a bare React Native app is offered Expo first, an Expo app is not', () => {
