@@ -143,12 +143,12 @@ function parseFrameworkRoutes(
         pages.push(...parseFrameworkRoutes(s, root, open + 1, close, nextPath, nextLayouts));
       }
     }
-    if (call.name === "route" && firstValue && second) {
+    if (call.name === 'route' && firstValue && second) {
       const childrenArg = call.args[2];
 
       if (childrenArg) {
         const [arrayStart, arrayEnd] = childrenArg;
-        const open = s.text.indexOf("[", arrayStart);
+        const open = s.text.indexOf('[', arrayStart);
         const close = matchBracket(s.text, open);
 
         if (open >= 0 && close > open && close <= arrayEnd) {
